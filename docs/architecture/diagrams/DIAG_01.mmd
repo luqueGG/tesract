@@ -1,0 +1,37 @@
+flowchart TB
+    USER[Simulation User]
+    DEV[C++ Developer]
+    subgraph MONOLITH["2D Physics Engine — Modular Monolith"]
+        direction TB
+        GUI["Application / GUI<br/>Controls, inspector, plots"]
+        API["Public C++ API<br/>Headless entry point"]
+        RT["Simulation Runtime<br/>Lifecycle, clock, fixed timestep"]
+        SCENE["Scene Management<br/>Nodes, hierarchy, object lifecycle"]
+        PHYS["Physics<br/>Bodies, forces, collisions"]
+        MATH["Mathematics<br/>Integration, roots, ODEs, splines"]
+        VIS["Visualization<br/>Shapes, vectors, trajectories"]
+        DATA["Resources and Data<br/>Serialization, measurements, export"]
+        CORE["Core Utilities<br/>Logging, errors, IDs, events"]
+        OS["Platform<br/>Window, input, filesystem, jobs"]
+        GUI --> API
+        GUI --> VIS
+        API --> RT
+        RT --> SCENE
+        RT --> PHYS
+        RT --> DATA
+        PHYS --> MATH
+        PHYS --> CORE
+        SCENE --> MATH
+        SCENE --> CORE
+        MATH --> CORE
+        RT --> CORE
+        VIS --> MATH
+        VIS --> OS
+        GUI --> OS
+        DATA --> OS
+        DATA --> CORE
+        OS --> CORE
+    end
+    USER --> GUI
+    DEV --> API
+    OS --> SYS[Operating System / External Libraries]
