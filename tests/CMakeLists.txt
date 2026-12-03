@@ -13,3 +13,7 @@ add_test(NAME mathematics.quadrature COMMAND tesract_quadrature_tests)
 add_executable(tesract_roots_tests mathematics/roots.cpp)
 target_link_libraries(tesract_roots_tests PRIVATE tesract_mathematics)
 add_test(NAME mathematics.roots COMMAND tesract_roots_tests)
+
+add_executable(tesract_ode_tests mathematics/ode.cpp)
+target_link_libraries(tesract_ode_tests PRIVATE tesract_mathematics)
+add_test(NAME mathematics.ode COMMAND tesract_ode_tests)
