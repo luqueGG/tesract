@@ -2,6 +2,7 @@
 
 #include <tesract/physics/world.hpp>
 
+#include <cmath>
 #include <limits>
 
 int main()
@@ -52,4 +53,28 @@ int main()
         "Momentum and supported energies match their analytical values");
     check(std::holds_alternative<Error>(spring_world.set_forces({{}, 0, {{{1}, {3}, 4, 1}}})),
         "Springs must reference existing bodies");
+
+    using tesract::mathematics::rk4;
+    PhysicsWorld projectile;
+    const Body launched{.id = {1}, .position = {0, 100}, .velocity = {8, 15}};
+    check(std::holds_alternative<std::monostate>(projectile.add_body(launched)), "Add a projectile");
+    for (int i = 0; i < 500; ++i) {
+        check(std::holds_alternative<std::monostate>(projectile.integrate(rk4, i * 0.01, 0.01)),
+            "Advance the projectile by a fixed step");
+    }
+    const Vec2 exact{40, 100 + 15 * 5 - 0.5 * 9.81 * 25};
+    check(tesract::mathematics::length(projectile.find_body({1})->position - exact) <= 1e-6,
+        "QA-03 RK4 projectile position after 5 s");
+
+    check(std::holds_alternative<std::monostate>(spring_world.set_forces({{}, 1, {{{1}, {2}, 4, 1}}})),
+        "Use the damped oscillator without gravity");
+    const auto initial = std::get<Observables>(spring_world.observables());
+    for (int i = 0; i < 100; ++i) {
+        check(std::holds_alternative<std::monostate>(spring_world.integrate(rk4, i * 0.01, 0.01)),
+            "Advance the spring-mass-damper");
+    }
+    const auto final = std::get<Observables>(spring_world.observables());
+    check(final.elastic_energy + final.kinetic_energy < initial.elastic_energy + initial.kinetic_energy
+            && spring_world.find_body({2})->position == anchor.position,
+        "Damping dissipates energy and the spring anchor remains fixed");
 }

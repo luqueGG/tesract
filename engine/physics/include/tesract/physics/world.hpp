@@ -3,6 +3,7 @@
 #include <tesract/core/error.hpp>
 #include <tesract/core/id.hpp>
 #include <tesract/mathematics/linear_algebra.hpp>
+#include <tesract/mathematics/ode.hpp>
 
 #include <span>
 #include <variant>
@@ -63,6 +64,7 @@ public:
     [[nodiscard]] core::Status set_forces(ForceSettings settings);
     [[nodiscard]] core::Result<std::vector<Vec2>> accelerations() const;
     [[nodiscard]] core::Result<Observables> observables() const;
+    [[nodiscard]] core::Status integrate(mathematics::OdeStepper stepper, double time, double dt);
 
 private:
     [[nodiscard]] std::vector<Vec2> evaluate_accelerations(std::span<const Body> bodies) const;

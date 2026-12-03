@@ -155,4 +155,68 @@ core::Result<Observables> PhysicsWorld::observables() const
     return result;
 }
 
+core::Status PhysicsWorld::integrate(mathematics::OdeStepper stepper, double time, double dt)
+{
+    using mathematics::OdeState;
+
+    if (!stepper || !std::isfinite(time) || !std::isfinite(dt) || dt <= 0.0
+        || !std::isfinite(time + dt) || time + dt <= time) {
+        return Error{ErrorCode::invalid_argument, "Physics requires a solver and a finite advancing timestep"};
+    }
+    if (bodies_.empty()) {
+        return std::monostate{};
+    }
+
+    const auto dimensions = bodies_.size() * 2;
+    OdeState initial(dimensions * 2);
+    for (std::size_t i = 0; i < bodies_.size(); ++i) {
+        initial[2 * i] = bodies_[i].position.x;
+        initial[2 * i + 1] = bodies_[i].position.y;
+        initial[dimensions + 2 * i] = bodies_[i].velocity.x;
+        initial[dimensions + 2 * i + 1] = bodies_[i].velocity.y;
+    }
+
+    auto trial = bodies_;
+    const auto unpack = [&](std::span<const double> positions, std::span<const double> velocities) {
+        for (std::size_t i = 0; i < trial.size(); ++i) {
+            if (trial[i].motion == Motion::dynamic_body) {
+                trial[i].position = {positions[2 * i], positions[2 * i + 1]};
+                trial[i].velocity = {velocities[2 * i], velocities[2 * i + 1]};
+            }
+        }
+    };
+    const auto acceleration = [&](double, std::span<const double> positions, std::span<const double> velocities) {
+        unpack(positions, velocities);
+        const auto values = evaluate_accelerations(trial);
+        OdeState result;
+        result.reserve(dimensions);
+        for (const auto& value : values) {
+            result.push_back(value.x);
+            result.push_back(value.y);
+        }
+        return result;
+    };
+    const mathematics::OdeSystem system{
+        [&](double at_time, std::span<const double> state) {
+            const auto velocities = state.last(dimensions);
+            auto change = acceleration(at_time, state.first(dimensions), velocities);
+            change.insert(change.begin(), velocities.begin(), velocities.end());
+            return change;
+        },
+        acceleration,
+    };
+    auto result = stepper(system, time, initial, dt);
+    if (const auto* error = std::get_if<Error>(&result)) {
+        return *error;
+    }
+    const auto state = std::span<const double>{std::get<OdeState>(result)};
+    if (state.size() != initial.size()
+        || !std::ranges::all_of(state, [](double value) { return std::isfinite(value); })) {
+        return Error{ErrorCode::non_finite_result, "Solver returned an invalid body state"};
+    }
+    unpack(state.first(dimensions), state.last(dimensions));
+    bodies_ = std::move(trial);
+    return std::monostate{};
+}
+
 } // namespace tesract::physics
