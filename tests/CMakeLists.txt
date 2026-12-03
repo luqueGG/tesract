@@ -29,3 +29,7 @@ add_test(NAME physics.world COMMAND tesract_physics_tests)
 add_executable(tesract_collision_tests physics/collisions.cpp)
 target_link_libraries(tesract_collision_tests PRIVATE tesract_physics tesract_mathematics)
 add_test(NAME physics.collisions COMMAND tesract_collision_tests)
+
+add_executable(tesract_scene_tests scene/scene.cpp)
+target_link_libraries(tesract_scene_tests PRIVATE tesract_scene tesract_mathematics)
+add_test(NAME scene.hierarchy COMMAND tesract_scene_tests)
