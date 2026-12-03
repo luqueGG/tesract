@@ -34,14 +34,40 @@ struct Body {
     double applied_torque = 0.0;
 };
 
+struct Spring {
+    core::BodyId first;
+    core::BodyId second;
+    double stiffness;
+    double rest_length;
+};
+
+struct ForceSettings {
+    Vec2 gravity{0.0, -9.81};
+    double damping = 0.0;
+    std::vector<Spring> springs{};
+};
+
+struct Observables {
+    Vec2 momentum{};
+    double kinetic_energy = 0.0;
+    double gravitational_energy = 0.0;
+    double elastic_energy = 0.0;
+};
+
 class PhysicsWorld {
 public:
     [[nodiscard]] core::Status add_body(Body body);
     [[nodiscard]] const Body* find_body(core::BodyId id) const noexcept;
     [[nodiscard]] std::span<const Body> bodies() const noexcept { return bodies_; }
 
+    [[nodiscard]] core::Status set_forces(ForceSettings settings);
+    [[nodiscard]] core::Result<std::vector<Vec2>> accelerations() const;
+    [[nodiscard]] core::Result<Observables> observables() const;
+
 private:
+    [[nodiscard]] std::vector<Vec2> evaluate_accelerations(std::span<const Body> bodies) const;
     std::vector<Body> bodies_;
+    ForceSettings forces_;
 };
 
 } // namespace tesract::physics
