@@ -18,6 +18,12 @@ target_link_libraries(tesract PRIVATE tesract_core tesract_mathematics tesract_p
 
 add_subdirectory(examples/headless)
 
+option(TESRACT_BUILD_GUI "Build the interactive SDL3 application" OFF)
+if(TESRACT_BUILD_GUI)
+    add_subdirectory(engine/platform)
+    include(app/gui/dependencies.cmake)
+endif()
+
 include(CTest)
 if(BUILD_TESTING)
     add_subdirectory(tests)

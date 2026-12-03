@@ -44,3 +44,10 @@ add_test(NAME integration.headless COMMAND tesract_headless_tests)
 
 add_executable(tesract_step_benchmark integration/step_benchmark.cpp)
 target_link_libraries(tesract_step_benchmark PRIVATE tesract)
+
+if(TESRACT_BUILD_GUI AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    add_executable(tesract_platform_tests gui/platform.cpp)
+    target_link_libraries(tesract_platform_tests PRIVATE tesract_platform tesract_imgui)
+    add_test(NAME gui.platform COMMAND tesract_platform_tests)
+    set_tests_properties(gui.platform PROPERTIES ENVIRONMENT "SDL_VIDEODRIVER=offscreen")
+endif()

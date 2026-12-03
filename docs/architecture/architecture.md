@@ -122,7 +122,7 @@ The MVP executes simulation updates on one owning thread. A future managed worke
 
 ## 4. Technology stack
 
-The following stack is proposed for the MVP. Exact dependency versions will be pinned after compatibility testing; the libraries have not yet been integrated or benchmarked.
+The following stack is proposed for the MVP. The interactive build pins SDL3 and Dear ImGui to the versions listed below. The headless build uses the standard library.
 
 | Technology | Purpose | Adoption |
 |---|---|---|
@@ -131,8 +131,8 @@ The following stack is proposed for the MVP. Exact dependency versions will be p
 | CMake / CMake Presets | Build configuration and module dependency enforcement | Baseline |
 | Ninja | Build execution | Recommended |
 | GCC or Clang | Linux compilation; Windows toolchain to be validated | Recommended |
-| SDL3 | Platform abstraction, windowing, input and 2D rendering | Proposed GUI backend |
-| Dear ImGui | Simulation controls and property inspection | Proposed GUI dependency |
+| SDL3 3.4.22 | Platform abstraction, windowing, input and 2D rendering | GUI backend |
+| Dear ImGui 1.92.5 | Simulation controls and property inspection | GUI dependency |
 | ImPlot | Plotting numerical and physical measurements | Secondary |
 | nlohmann/json | Simulation configuration and JSON serialization | Secondary |
 | Standard C++ streams | CSV export | Secondary |

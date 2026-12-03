@@ -9,12 +9,25 @@
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug"
       }
+    },
+    {
+      "name": "gui",
+      "displayName": "Interactive GUI development",
+      "inherits": "headless",
+      "binaryDir": "${sourceDir}/build/gui",
+      "cacheVariables": {
+        "TESRACT_BUILD_GUI": true
+      }
     }
   ],
   "buildPresets": [
     {
       "name": "headless",
       "configurePreset": "headless"
+    },
+    {
+      "name": "gui",
+      "configurePreset": "gui"
     }
   ],
   "testPresets": [
@@ -27,6 +40,11 @@
       "execution": {
         "noTestsAction": "error"
       }
+    },
+    {
+      "name": "gui",
+      "inherits": "headless",
+      "configurePreset": "gui"
     }
   ]
 }
