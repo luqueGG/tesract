@@ -6,9 +6,10 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 add_subdirectory(engine/core)
 add_subdirectory(engine/mathematics)
+add_subdirectory(engine/physics)
 
 add_library(tesract STATIC)
-target_link_libraries(tesract PRIVATE tesract_core tesract_mathematics)
+target_link_libraries(tesract PRIVATE tesract_core tesract_mathematics tesract_physics)
 
 include(CTest)
 if(BUILD_TESTING)

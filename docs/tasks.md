@@ -38,7 +38,7 @@ Each task contains 2 to 6 activities. Check off an activity in its commit and in
 **Depends on** TASK-03  
 **Drivers** FR-13, FR-14, FR-16–FR-19, FR-21, QA-03, QA-05
 
-- [ ] TASK-04.1 Add static and dynamic body state, validate initial parameters, and store angular properties and applied torque for staged rotational support.
+- [x] TASK-04.1 Add static and dynamic body state, validate initial parameters, and store angular properties and applied torque for staged rotational support.
 - [ ] TASK-04.2 Implement gravity, damping, and springs. Verify force evaluation, energy calculations for supported models, and momentum.
 - [ ] TASK-04.3 Connect the ODE solvers to body advancement. Verify analytical projectile motion against QA-03 and exercise the spring–mass–damper system.
 - [ ] TASK-04.4 Implement discrete circle and AABB detection and basic translational response. Test contacts and bouncing bodies.

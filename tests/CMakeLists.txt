@@ -21,3 +21,7 @@ add_test(NAME mathematics.ode COMMAND tesract_ode_tests)
 add_executable(tesract_interpolation_tests mathematics/interpolation.cpp)
 target_link_libraries(tesract_interpolation_tests PRIVATE tesract_mathematics)
 add_test(NAME mathematics.interpolation COMMAND tesract_interpolation_tests)
+
+add_executable(tesract_physics_tests physics/world.cpp)
+target_link_libraries(tesract_physics_tests PRIVATE tesract_physics)
+add_test(NAME physics.world COMMAND tesract_physics_tests)

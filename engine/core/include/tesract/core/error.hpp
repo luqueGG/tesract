@@ -22,4 +22,6 @@ struct Error {
 template <typename Value>
 using Result = std::variant<Value, Error>;
 
+using Status = Result<std::monostate>;
+
 } // namespace tesract::core
