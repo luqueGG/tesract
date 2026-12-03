@@ -46,6 +46,10 @@ add_executable(tesract_resource_cache_tests resources/cache.cpp)
 target_link_libraries(tesract_resource_cache_tests PRIVATE tesract)
 add_test(NAME resources.cache COMMAND tesract_resource_cache_tests)
 
+add_executable(tesract_measurement_csv_tests resources/csv.cpp)
+target_link_libraries(tesract_measurement_csv_tests PRIVATE tesract)
+add_test(NAME resources.csv COMMAND tesract_measurement_csv_tests)
+
 add_executable(tesract_headless_tests integration/headless.cpp)
 target_link_libraries(tesract_headless_tests PRIVATE tesract)
 add_test(NAME integration.headless COMMAND tesract_headless_tests)

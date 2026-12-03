@@ -14,3 +14,7 @@ Each object stores its positive integer `id`, its `parent` ID or null, a `transf
 A body has an `id`, `motion` (`dynamic` or `static`), `shape`, `mass`, `position`, `velocity`, `applied_acceleration`, `applied_force`, `restitution`, `inertia`, `angle`, `angular_velocity`, `applied_torque`, and `friction`. A shape has `kind` set to `circle` with a positive `radius`, or `aabb` with positive `half_extents`. Vectors are two-element arrays in x, y order. Angles are in radians. Other physical quantities use SI units.
 
 Files are validated with the same rules as programmatic configurations. The loader rejects unknown document versions, invalid identifiers or relationships, and invalid physical values. Saving validates the configuration before replacing the destination.
+
+## Measurements CSV
+
+The export preserves the order of successful simulation steps. Columns contain time in seconds, horizontal and vertical momentum in kg·m/s, and kinetic, gravitational, and elastic energy in joules. The first row names the columns. Numeric fields use a decimal point and enough digits to recover the recorded double values. Exporting an empty history writes the header.

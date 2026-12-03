@@ -55,6 +55,11 @@ public:
     UiContext& operator=(const UiContext&) = delete;
 };
 
+std::filesystem::path input_path(std::string_view text)
+{
+    return std::filesystem::path(std::u8string(text.begin(), text.end()));
+}
+
 SDL_FRect item_bounds()
 {
     const auto start = ImGui::GetItemRectMin();
@@ -130,12 +135,12 @@ public:
 
     void file_controls()
     {
-        if (!ImGui::CollapsingHeader("Scene files")) {
+        if (!ImGui::CollapsingHeader("Files")) {
             return;
         }
         ImGui::InputText("Scene JSON", scene_path, sizeof(scene_path));
         if (ImGui::Button("Load scene")) {
-            auto config = load_configuration(std::filesystem::u8path(scene_path));
+            auto config = load_configuration(input_path(scene_path));
             if (const auto* error = std::get_if<core::Error>(&config)) {
                 report(*error);
             } else if (configure(std::get<SimulationConfig>(std::move(config)))) {
@@ -144,10 +149,19 @@ public:
         }
         ImGui::SameLine();
         if (ImGui::Button("Save scene")) {
-            const auto status = save_configuration(std::filesystem::u8path(scene_path), applied);
+            const auto status = save_configuration(input_path(scene_path), applied);
             report(status);
             if (std::holds_alternative<std::monostate>(status)) {
                 notice = "Initial scene saved.";
+            }
+        }
+        ImGui::Separator();
+        ImGui::InputText("CSV path", csv_path, sizeof(csv_path));
+        if (ImGui::Button("Export measurements")) {
+            const auto status = resources::export_measurements_csv(input_path(csv_path), simulation.measurements());
+            report(status);
+            if (std::holds_alternative<std::monostate>(status)) {
+                notice = "Measurements exported.";
             }
         }
     }
@@ -263,6 +277,7 @@ public:
     ProjectileSettings draft;
     SimulationConfig applied = projectile_preset(draft);
     char scene_path[512] = "scene.json";
+    char csv_path[512] = "measurements.csv";
     std::string notice;
     double timestep = draft.timestep;
     double accumulated = 0.0;

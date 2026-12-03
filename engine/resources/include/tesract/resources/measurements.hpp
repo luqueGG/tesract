@@ -1,5 +1,8 @@
 #pragma once
 
+#include <tesract/core/error.hpp>
+
+#include <filesystem>
 #include <span>
 #include <vector>
 
@@ -15,6 +18,9 @@ struct Measurement {
 
     bool operator==(const Measurement&) const noexcept = default;
 };
+
+[[nodiscard]] core::Status export_measurements_csv(const std::filesystem::path& path,
+    std::span<const Measurement> measurements);
 
 class MeasurementRecorder {
 public:
