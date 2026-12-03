@@ -72,6 +72,45 @@ core::Result<OdeState> explicit_euler(
     return next;
 }
 
+OdeStepper select_stepper(OdeMethod method) noexcept
+{
+    switch (method) {
+    case OdeMethod::explicit_euler: return explicit_euler;
+    case OdeMethod::semi_implicit_euler: return semi_implicit_euler;
+    case OdeMethod::rk4: return rk4;
+    }
+    return nullptr;
+}
+
+core::Result<OdeState> semi_implicit_euler(
+    const OdeSystem& system, double time, std::span<const double> state, double dt)
+{
+    if (auto error = validate(time, state, dt)) {
+        return *error;
+    }
+    if (!system.acceleration || state.size() % 2 != 0) {
+        return Error{ErrorCode::invalid_argument, "Semi-implicit Euler requires paired positions and velocities"};
+    }
+    const auto dimensions = state.size() / 2;
+    const auto acceleration = system.acceleration(time, state.first(dimensions), state.last(dimensions));
+    if (acceleration.size() != dimensions) {
+        return Error{ErrorCode::invalid_argument, "Acceleration size differs from mechanical state size"};
+    }
+    if (!finite(acceleration)) {
+        return Error{ErrorCode::non_finite_result, "Mechanical acceleration must be finite"};
+    }
+
+    OdeState next(state.size());
+    for (std::size_t i = 0; i < dimensions; ++i) {
+        next[i + dimensions] = std::fma(dt, acceleration[i], state[i + dimensions]);
+        next[i] = std::fma(dt, next[i + dimensions], state[i]);
+    }
+    if (!finite(next)) {
+        return Error{ErrorCode::non_finite_result, "Semi-implicit Euler produced a non-finite state"};
+    }
+    return next;
+}
+
 core::Result<OdeState> rk4(
     const OdeSystem& system, double time, std::span<const double> state, double dt)
 {

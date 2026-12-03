@@ -35,4 +35,18 @@ int main()
     }};
     check(std::get<Error>(explicit_euler(non_finite, 0.0, initial, 0.1)).code
             == ErrorCode::non_finite_result, "Non-finite derivatives are reported");
+
+    const OdeSystem mechanical{
+        [](double, std::span<const double> y) { return OdeState{y[1], -2.0}; },
+        [](double, std::span<const double>, std::span<const double>) { return OdeState{-2.0}; }
+    };
+    const OdeState motion{3.0, 4.0};
+    const auto semi = select_stepper(OdeMethod::semi_implicit_euler);
+    result = semi(mechanical, 0.0, motion, 0.5);
+    check(std::get<OdeState>(result) == OdeState{4.5, 3.0},
+        "Semi-implicit Euler drifts with the updated velocity");
+    check(std::holds_alternative<Error>(semi(exponential, 0.0, motion, 0.5)),
+        "Semi-implicit Euler rejects an ODE without mechanical acceleration");
+    check(select_stepper(OdeMethod::rk4) == rk4 && select_stepper(OdeMethod::explicit_euler) == explicit_euler,
+        "QA-06 steppers share the same selection interface");
 }
