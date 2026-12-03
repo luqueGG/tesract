@@ -95,4 +95,83 @@ core::Result<std::vector<double>> solve_tridiagonal(
     return solution;
 }
 
+core::Result<NaturalCubicSpline> NaturalCubicSpline::fit(std::span<const Knot> knots)
+{
+    if (auto error = validate_knots(knots)) {
+        return *error;
+    }
+    if (knots.size() < 2) {
+        return Error{ErrorCode::invalid_argument, "Spline fitting requires at least two knots"};
+    }
+
+    std::vector<double> widths;
+    std::vector<double> slopes;
+    NaturalCubicSpline spline;
+    for (const auto& knot : knots) {
+        spline.knots_.push_back(knot.x);
+    }
+    for (std::size_t i = 1; i < knots.size(); ++i) {
+        const double width = knots[i].x - knots[i - 1].x;
+        const double slope = (knots[i].y - knots[i - 1].y) / width;
+        if (!std::isfinite(width) || !std::isfinite(slope)) {
+            return Error{ErrorCode::non_finite_result, "Spline interval width or slope overflowed"};
+        }
+        widths.push_back(width);
+        slopes.push_back(slope);
+    }
+
+    std::vector<double> second(knots.size(), 0.0);
+    const auto interior = knots.size() - 2;
+    if (interior != 0) {
+        std::vector<double> diagonal(interior);
+        std::vector<double> rhs(interior);
+        for (std::size_t i = 0; i < interior; ++i) {
+            diagonal[i] = 2.0 * (widths[i] + widths[i + 1]);
+            rhs[i] = 6.0 * (slopes[i + 1] - slopes[i]);
+        }
+        const auto off_diagonal = std::span<const double>{widths}.subspan(1, interior - 1);
+        auto solved = solve_tridiagonal(off_diagonal, diagonal, off_diagonal, rhs);
+        if (const auto* error = std::get_if<Error>(&solved)) {
+            return *error;
+        }
+        std::ranges::copy(std::get<std::vector<double>>(solved), second.begin() + 1);
+    }
+
+    for (std::size_t i = 0; i < widths.size(); ++i) {
+        const double b = slopes[i] - widths[i] * (second[i] / 3.0 + second[i + 1] / 6.0);
+        const double c = second[i] / 2.0;
+        const double d = ((second[i + 1] - second[i]) / 6.0) / widths[i];
+        if (!std::isfinite(b) || !std::isfinite(d)) {
+            return Error{ErrorCode::non_finite_result, "Spline coefficients overflowed"};
+        }
+        spline.segments_.push_back({knots[i].y, b, c, d});
+    }
+    return spline;
+}
+
+core::Result<SplineSample> NaturalCubicSpline::sample(double x) const
+{
+    if (!std::isfinite(x)) {
+        return Error{ErrorCode::non_finite_input, "Spline argument must be finite"};
+    }
+    if (segments_.empty() || x < knots_.front() || x > knots_.back()) {
+        return Error{ErrorCode::invalid_argument, "Spline argument is outside the knot domain"};
+    }
+    const auto upper = std::ranges::upper_bound(knots_, x);
+    const auto index = upper == knots_.end() ? segments_.size() - 1
+        : static_cast<std::size_t>(upper - knots_.begin() - 1);
+    const double t = x - knots_[index];
+    const auto& [a, b, c, d] = segments_[index];
+    const SplineSample result{
+        ((d * t + c) * t + b) * t + a,
+        (3.0 * (d * t) + 2.0 * c) * t + b,
+        6.0 * (d * t) + 2.0 * c,
+    };
+    if (!std::isfinite(result.value) || !std::isfinite(result.derivative)
+        || !std::isfinite(result.second_derivative)) {
+        return Error{ErrorCode::non_finite_result, "Spline evaluation overflowed"};
+    }
+    return result;
+}
+
 } // namespace tesract::mathematics
