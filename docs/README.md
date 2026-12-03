@@ -19,7 +19,11 @@ The mathematics module also supports exercises in quadrature, nonlinear root fin
 
 The proposed modular monolith groups the engine into C++ modules with explicit interfaces. The simulation runtime coordinates scene changes, physics updates, and measurement recording at a fixed timestep. The interactive application and the headless API share this runtime, so numerical validation can run without a display. [Architecture overview and DIAG_01](architecture/architecture.md#2-architectural-style)
 
-The diagram index covers technical architecture, module dependencies, proposed classes, fixed-step communication, and the numerical methods used by each module. [Diagram index](diagrams/README.md)
+The approved diagrams cover technical architecture, module dependencies, proposed classes, fixed-step communication, and the numerical methods used by each module. [Diagram index](diagrams/README.md)
+
+## Implementation Plan
+
+The implementation plan follows the approved diagrams and prioritizes headless numerical validation before the graphical application. Each task lists its activities and the relevant requirements and quality scenarios. [Implementation tasks](tasks.md)
 
 ## Numerical Validation
 
@@ -42,4 +46,4 @@ ChatGPT proposed a modular monolith after reviewing the architectural drivers.
 The team checked the proposal against fixed-timestep execution, numerical methods, scene hierarchy, and headless access.
 The review also considered how the design would support replaceable solvers, reproducible runs, and tests without a display.
 The one-process deployment and single-threaded ownership constraints helped define the initial scope.
-This exercise showed the value of tracing architectural claims back to requirements and checking numerical accuracy against reference cases during implementation. [AI usage log](architecture/bitacora.md)
+This exercise showed the value of tracing architectural claims back to requirements and checking numerical accuracy against reference cases during implementation. [AI usage log](bitacora.md)
