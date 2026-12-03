@@ -47,6 +47,14 @@ core::Status validate(const Body& body)
     return std::monostate{};
 }
 
+void make_stationary(Body& body)
+{
+    if (body.motion == Motion::static_body) {
+        body.velocity = {};
+        body.angular_velocity = 0.0;
+    }
+}
+
 } // namespace
 
 core::Status PhysicsWorld::add_body(Body body)
@@ -58,11 +66,34 @@ core::Status PhysicsWorld::add_body(Body body)
     if (find_body(body.id)) {
         return Error{ErrorCode::invalid_argument, "Body identifier is already in use"};
     }
-    if (body.motion == Motion::static_body) {
-        body.velocity = {};
-        body.angular_velocity = 0.0;
-    }
+    make_stationary(body);
     bodies_.push_back(body);
+    return std::monostate{};
+}
+
+core::Status PhysicsWorld::update_body(Body body)
+{
+    const auto found = std::ranges::find(bodies_, body.id, &Body::id);
+    if (found == bodies_.end()) {
+        return Error{ErrorCode::invalid_argument, "Body to update does not exist"};
+    }
+    auto validated = validate(body);
+    if (std::holds_alternative<Error>(validated)) {
+        return validated;
+    }
+    make_stationary(body);
+    *found = body;
+    return std::monostate{};
+}
+
+core::Status PhysicsWorld::remove_body(core::BodyId id)
+{
+    const auto found = std::ranges::find(bodies_, id, &Body::id);
+    if (found == bodies_.end()) {
+        return Error{ErrorCode::invalid_argument, "Body to remove does not exist"};
+    }
+    std::erase_if(forces_.springs, [&](const Spring& spring) { return spring.first == id || spring.second == id; });
+    bodies_.erase(found);
     return std::monostate{};
 }
 

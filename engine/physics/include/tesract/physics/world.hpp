@@ -58,6 +58,8 @@ struct Observables {
 class PhysicsWorld {
 public:
     [[nodiscard]] core::Status add_body(Body body);
+    [[nodiscard]] core::Status update_body(Body body);
+    [[nodiscard]] core::Status remove_body(core::BodyId id);
     [[nodiscard]] const Body* find_body(core::BodyId id) const noexcept;
     [[nodiscard]] std::span<const Body> bodies() const noexcept { return bodies_; }
 

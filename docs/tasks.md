@@ -49,7 +49,7 @@ Each task contains 2 to 6 activities. Check off an activity in its commit and in
 **Drivers** FR-01–FR-03, FR-23–FR-26, FR-37, QA-05, C-08
 
 - [x] TASK-05.1 Add the scene hierarchy and associate nodes with physical bodies through stable identifiers.
-- [ ] TASK-05.2 Add service initialization and shutdown and coordinate queued scene changes on the simulation thread at fixed-step boundaries.
+- [x] TASK-05.2 Add service initialization and shutdown and coordinate queued scene changes on the simulation thread at fixed-step boundaries.
 - [ ] TASK-05.3 Validate configuration and stage physics updates. Verify that an invalid timestep, body mass, or numerical step preserves the last valid state.
 - [ ] TASK-05.4 Add start, pause, resume, single-step, and reset behavior, including restoration of configured initial conditions.
 - [ ] TASK-05.5 Record measurements and publish read-only snapshots after successful steps.

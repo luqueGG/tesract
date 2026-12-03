@@ -33,3 +33,7 @@ add_test(NAME physics.collisions COMMAND tesract_collision_tests)
 add_executable(tesract_scene_tests scene/scene.cpp)
 target_link_libraries(tesract_scene_tests PRIVATE tesract_scene tesract_mathematics)
 add_test(NAME scene.hierarchy COMMAND tesract_scene_tests)
+
+add_executable(tesract_runtime_tests integration/runtime.cpp)
+target_link_libraries(tesract_runtime_tests PRIVATE tesract_runtime tesract)
+add_test(NAME runtime.fixed_step COMMAND tesract_runtime_tests)
