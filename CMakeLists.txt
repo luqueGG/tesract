@@ -11,3 +11,8 @@ target_link_libraries(tesract_mathematics INTERFACE tesract_core)
 
 add_library(tesract STATIC)
 target_link_libraries(tesract PRIVATE tesract_core tesract_mathematics)
+
+include(CTest)
+if(BUILD_TESTING)
+    add_subdirectory(tests)
+endif()

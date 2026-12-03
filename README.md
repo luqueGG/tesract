@@ -10,6 +10,16 @@ The interactive application and the headless C++ API will share a fixed-timestep
 
 The planned mathematics module covers finite differences, composite trapezoidal and Simpson quadrature, bisection and Newton–Raphson root finding, explicit Euler, semi-implicit Euler and RK4 time integration, and polynomial and natural cubic spline interpolation.
 
+## Headless build
+
+The headless preset requires CMake 3.21 or later, Ninja, and a C++20 compiler. Run these commands from the repository root.
+
+```sh
+cmake --preset headless
+cmake --build --preset headless
+ctest --preset headless
+```
+
 ## Documentation
 
 - [Laboratory overview and team](docs/README.md)
