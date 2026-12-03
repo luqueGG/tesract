@@ -40,6 +40,7 @@ private:
     [[nodiscard]] core::Status apply_pending(State& state);
     [[nodiscard]] core::Status transition(Playback from, Playback to);
     [[nodiscard]] core::Status advance();
+    [[nodiscard]] bool reached_duration() const noexcept { return duration_ && time_ >= *duration_; }
     [[nodiscard]] bool on_owner() const noexcept { return owner_ == std::this_thread::get_id(); }
 
     const std::thread::id owner_ = std::this_thread::get_id();
@@ -49,6 +50,8 @@ private:
     mathematics::OdeStepper stepper_ = nullptr;
     double timestep_ = 0.0;
     double time_ = 0.0;
+    std::uint64_t steps_ = 0;
+    std::optional<double> duration_;
     Playback playback_ = Playback::ready;
     resources::MeasurementRecorder recorder_;
     SnapshotPtr baseline_snapshot_;

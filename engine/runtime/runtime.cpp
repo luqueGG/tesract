@@ -4,6 +4,7 @@
 
 #include <cmath>
 #include <iostream>
+#include <limits>
 #include <utility>
 
 namespace tesract::runtime {
@@ -80,6 +81,11 @@ core::Status SimulationRuntime::initialize(const Config& config)
         return report(Error{ErrorCode::invalid_argument, "Invalid fixed timestep or ODE method"});
     }
 
+    if ((config.duration && (!std::isfinite(*config.duration) || *config.duration <= 0.0))
+        || !std::isfinite(config.time_scale) || config.time_scale <= 0.0) {
+        return report(Error{ErrorCode::invalid_argument, "Duration and time scale must be positive and finite"});
+    }
+
     State staged;
     for (const auto& object : config.objects) {
         auto status = apply(staged, AddObject{object});
@@ -105,6 +111,8 @@ core::Status SimulationRuntime::initialize(const Config& config)
     playback_ = Playback::ready;
     stepper_ = stepper;
     timestep_ = config.timestep;
+    duration_ = config.duration;
+    steps_ = 0;
     time_ = 0.0;
     pending_.clear();
     return std::monostate{};
@@ -124,6 +132,8 @@ core::Status SimulationRuntime::shutdown()
     playback_ = Playback::ready;
     stepper_ = nullptr;
     timestep_ = 0.0;
+    duration_.reset();
+    steps_ = 0;
     time_ = 0.0;
     return std::monostate{};
 }
@@ -155,6 +165,9 @@ core::Status SimulationRuntime::transition(Playback from, Playback to)
     if (!on_owner() || !state_ || playback_ != from) {
         return Error{ErrorCode::invalid_argument, "Simulation control is unavailable in the current state"};
     }
+    if (to == Playback::running && reached_duration()) {
+        return Error{ErrorCode::invalid_argument, "Reset before running past the configured duration"};
+    }
     playback_ = to;
     return std::monostate{};
 }
@@ -184,6 +197,7 @@ core::Status SimulationRuntime::reset()
     snapshot_ = baseline_snapshot_;
     recorder_.clear();
     pending_.clear();
+    steps_ = 0;
     time_ = 0.0;
     playback_ = Playback::ready;
     return std::monostate{};
@@ -210,6 +224,17 @@ core::Status SimulationRuntime::advance()
     if (!state_) {
         return Error{ErrorCode::invalid_argument, "Advance on the initialized simulation owner thread"};
     }
+    if (reached_duration()) {
+        return Error{ErrorCode::invalid_argument, "The simulation reached its configured duration"};
+    }
+    if (steps_ == std::numeric_limits<std::uint64_t>::max()) {
+        return report(Error{ErrorCode::non_finite_result, "Simulation step counter overflowed"});
+    }
+    const double next_time = static_cast<double>(steps_ + 1) * timestep_;
+    if (!std::isfinite(next_time) || next_time <= time_) {
+        return report(Error{ErrorCode::non_finite_result, "Simulation time cannot represent the next step"});
+    }
+
     auto staged = *state_;
     auto status = apply_pending(staged);
     if (failed(status)) {
@@ -219,7 +244,6 @@ core::Status SimulationRuntime::advance()
     if (failed(status)) {
         return report(std::move(status));
     }
-    const double next_time = time_ + timestep_;
     status = staged.physics.resolve_collisions(next_time);
     if (failed(status)) {
         return report(std::move(status));
@@ -233,6 +257,10 @@ core::Status SimulationRuntime::advance()
     state_ = std::move(staged);
     snapshot_ = std::move(next);
     time_ = next_time;
+    ++steps_;
+    if (reached_duration()) {
+        playback_ = Playback::paused;
+    }
     return std::monostate{};
 }
 

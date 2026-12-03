@@ -26,7 +26,7 @@ double click(Application& application, SDL_FRect widget)
     return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - clicked).count();
 }
 
-void enter_timestep(Application& application, SDL_FRect widget)
+void enter_number(Application& application, SDL_FRect widget, const char* value)
 {
     click(application, widget);
     auto& io = ImGui::GetIO();
@@ -36,7 +36,7 @@ void enter_timestep(Application& application, SDL_FRect widget)
     io.AddKeyEvent(ImGuiKey_A, false);
     io.AddKeyEvent(ImGuiMod_Ctrl, false);
     application.frame(0.0);
-    io.AddInputCharactersUTF8("0.0200");
+    io.AddInputCharactersUTF8(value);
     application.frame(0.0);
     io.AddKeyEvent(ImGuiKey_Enter, true);
     application.frame(0.0);
@@ -62,7 +62,7 @@ int main()
     application.frame(0.0, &controls);
     application.frame(0.0, &controls);
 
-    enter_timestep(application, controls.timestep);
+    enter_number(application, controls.timestep, "0.0200");
     const auto before_apply = application.snapshot();
     record("Apply", click(application, controls.apply));
     const auto configured = application.snapshot();
@@ -87,4 +87,11 @@ int main()
     record("Reset", click(application, controls.reset));
     check(application.playback() == Playback::ready && application.snapshot() == configured,
         "Reset restores the configured position, velocity and clock");
+
+    enter_number(application, controls.time_scale, "2.0");
+    click(application, controls.apply);
+    click(application, controls.playback);
+    application.frame(0.01);
+    check(std::abs(application.snapshot()->measurement.time - 0.02) < 1e-12,
+        "A double time scale advances one 0.02 s step in a 0.01 s frame without changing the timestep");
 }

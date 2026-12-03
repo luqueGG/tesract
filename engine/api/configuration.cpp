@@ -155,6 +155,7 @@ Json encode(const SimulationConfig& config)
             {"stiffness", spring.stiffness}, {"rest_length", spring.rest_length}});
     }
     return {{"version", 1}, {"timestep", config.timestep}, {"solver", write_method(config.method)},
+        {"duration", config.duration ? Json(*config.duration) : Json(nullptr)}, {"time_scale", config.time_scale},
         {"forces", {{"gravity", write_vec(config.forces.gravity)}, {"damping", config.forces.damping},
             {"springs", springs}}}, {"objects", objects}};
 }
@@ -167,6 +168,12 @@ SimulationConfig decode(const Json& json)
     SimulationConfig config;
     config.timestep = number(json.at("timestep"));
     config.method = read_method(json.at("solver"));
+    if (const auto duration = json.find("duration"); duration != json.end() && !duration->is_null()) {
+        config.duration = number(*duration);
+    }
+    if (const auto scale = json.find("time_scale"); scale != json.end()) {
+        config.time_scale = number(*scale);
+    }
     const auto& forces = json.at("forces");
     config.forces.gravity = read_vec(forces.at("gravity"));
     config.forces.damping = number(forces.at("damping"));

@@ -2,6 +2,7 @@
 
 #include <tesract/runtime/runtime.hpp>
 
+#include <cmath>
 #include <limits>
 
 int main()
@@ -88,6 +89,24 @@ int main()
         "Reset restores the original body state and clock");
     check(runtime.snapshot() == initial_snapshot && runtime.measurements().empty(),
         "Reset restores the original snapshot and clears measurements");
+    Config limited = config;
+    limited.timestep = 0.1;
+    limited.duration = 0.25;
+    limited.time_scale = 2.0;
+    check(std::holds_alternative<std::monostate>(runtime.initialize(limited))
+            && std::holds_alternative<std::monostate>(runtime.start()), "Configure a bounded simulation");
+    for (int i = 0; i < 3; ++i) {
+        check(std::holds_alternative<std::monostate>(runtime.advance_step()), "Advance the bounded simulation");
+    }
+    check(std::abs(runtime.time() - 0.3) < 1e-15 && runtime.playback() == Playback::paused
+            && std::holds_alternative<Error>(runtime.resume())
+            && std::holds_alternative<Error>(runtime.single_step()),
+        "Running stops at the first whole step at or after the limit");
+    limited.time_scale = 0.0;
+    check(std::holds_alternative<Error>(runtime.initialize(limited)) && runtime.measurements().size() == 3,
+        "An invalid time scale preserves completed measurements");
+    check(std::holds_alternative<std::monostate>(runtime.reset()) && runtime.time() == 0.0,
+        "Reset clears elapsed duration");
     check(std::holds_alternative<std::monostate>(runtime.shutdown()) && !runtime.initialized(),
         "Shutdown releases services");
 }

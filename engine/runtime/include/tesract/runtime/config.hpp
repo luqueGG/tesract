@@ -22,6 +22,8 @@ struct Config {
     physics::ForceSettings forces{};
     double timestep = 1.0 / 60.0;
     mathematics::OdeMethod method = mathematics::OdeMethod::rk4;
+    std::optional<double> duration{};
+    double time_scale = 1.0;
 };
 
 } // namespace tesract::runtime

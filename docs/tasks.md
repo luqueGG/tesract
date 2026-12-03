@@ -98,7 +98,7 @@ Each task contains 2 to 6 activities. Check off an activity in its commit and in
 **Depends on** TASK-07  
 **Drivers** FR-04, FR-29, FR-30, FR-32, QA-10
 
-- [ ] TASK-10.1 Add configurable simulation duration and time scale.
+- [x] TASK-10.1 Add configurable simulation duration and time scale.
 - [ ] TASK-10.2 Add camera movement and zoom, vector and collision overlays, and spline-based trajectory overlays.
 - [ ] TASK-10.3 Plot recorded physical and numerical variables over time.
 - [ ] TASK-10.4 Run the baseline headless tests on supported Linux and Windows toolchains and record results against QA-10.

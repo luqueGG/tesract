@@ -16,6 +16,8 @@ int main()
 
     auto config = projectile_preset();
     config.method = mathematics::OdeMethod::semi_implicit_euler;
+    config.duration = 12.5;
+    config.time_scale = 0.75;
     config.objects.front().body->friction = 0.35;
     config.objects.front().body->applied_torque = 2.5;
     config.objects.front().node.id = {std::numeric_limits<std::uint64_t>::max()};
@@ -30,7 +32,8 @@ int main()
     const auto restored = std::get<SimulationConfig>(load_configuration(first));
     check(restored.objects[0].node.id == config.objects[0].node.id
             && restored.objects[1].node.parent == config.objects[1].node.parent
-            && restored.objects[0].body->applied_torque == 2.5 && !restored.objects[2].body,
+            && restored.objects[0].body->applied_torque == 2.5 && !restored.objects[2].body
+            && restored.duration == config.duration && restored.time_scale == config.time_scale,
         "Round-trip preserves 64-bit IDs, scene hierarchy, torque, and nodes without bodies");
     check(std::holds_alternative<std::monostate>(save_configuration(second, restored))
             && std::get<std::string>(resources::load_document(first)) == std::get<std::string>(resources::load_document(second)),
@@ -58,4 +61,10 @@ int main()
         "Malformed files produce a diagnostic");
     check(std::holds_alternative<core::Error>(save_configuration(directory.path, config)),
         "A directory cannot be replaced with a scene file");
+
+    check(std::holds_alternative<std::monostate>(resources::save_document(second,
+        R"({"version":1,"timestep":0.01,"solver":"rk4","forces":{"gravity":[0,0],"damping":0,"springs":[]},"objects":[]})")),
+        "Write a scene from before duration and time scale were available");
+    const auto legacy = std::get<SimulationConfig>(load_configuration(second));
+    check(!legacy.duration && legacy.time_scale == 1.0, "Existing scene files retain their timing defaults");
 }

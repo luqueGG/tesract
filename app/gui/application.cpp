@@ -112,7 +112,12 @@ public:
 
     void apply_settings()
     {
-        configure(projectile_preset(draft));
+        auto config = projectile_preset(draft);
+        if (draft_duration != 0.0) {
+            config.duration = draft_duration;
+        }
+        config.time_scale = draft_scale;
+        configure(std::move(config));
     }
 
     bool configure(SimulationConfig config)
@@ -128,7 +133,9 @@ public:
             return false;
         }
         accumulated = 0.0;
-        timestep = config.timestep;
+        draft.timestep = config.timestep;
+        draft_duration = config.duration.value_or(0.0);
+        draft_scale = config.time_scale;
         applied = std::move(config);
         return true;
     }
@@ -171,8 +178,10 @@ public:
         if (simulation.playback() != Playback::running) {
             return;
         }
-        accumulated += std::clamp(elapsed_seconds, 0.0, 0.25);
-        while (accumulated >= timestep) {
+        const double timestep = applied.timestep;
+        const double requested = std::clamp(elapsed_seconds, 0.0, 0.25) * applied.time_scale;
+        accumulated = std::min(accumulated + requested, timestep * 250.0);
+        while (simulation.playback() == Playback::running && accumulated >= timestep) {
             const auto status = simulation.step();
             if (std::holds_alternative<core::Error>(status)) {
                 report(status);
@@ -233,6 +242,12 @@ public:
             bounds->timestep = item_bounds();
             bounds->timestep.w = 115.0f;
         }
+        input("Duration (s, 0 = unlimited)", draft_duration);
+        input("Time scale", draft_scale);
+        if (bounds) {
+            bounds->time_scale = item_bounds();
+            bounds->time_scale.w = 115.0f;
+        }
         input("Mass (kg)", draft.mass);
         input("Radius (m)", draft.radius);
         input("Start x (m)", draft.position.x);
@@ -251,6 +266,8 @@ public:
         ImGui::SameLine();
         if (ImGui::Button("Defaults")) {
             draft = ProjectileSettings{};
+            draft_duration = 0.0;
+            draft_scale = 1.0;
             apply_settings();
         }
     }
@@ -279,7 +296,8 @@ public:
     char scene_path[512] = "scene.json";
     char csv_path[512] = "measurements.csv";
     std::string notice;
-    double timestep = draft.timestep;
+    double draft_duration = 0.0;
+    double draft_scale = 1.0;
     double accumulated = 0.0;
     std::string message;
 };
@@ -325,6 +343,9 @@ void Application::frame(double elapsed_seconds, ControlBounds* controls)
 
         const auto snapshot = impl_->simulation.snapshot();
         ImGui::Text("Time       %.3f s", snapshot->measurement.time);
+        if (impl_->applied.duration && snapshot->measurement.time >= *impl_->applied.duration) {
+            ImGui::TextUnformatted("Duration reached");
+        }
         if (!snapshot->bodies.empty()) {
             const auto& body = snapshot->bodies.front();
             ImGui::Text("Position   (%.2f, %.2f) m", body.position.x, body.position.y);
