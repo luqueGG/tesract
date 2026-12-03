@@ -65,6 +65,7 @@ public:
     [[nodiscard]] core::Result<std::vector<Vec2>> accelerations() const;
     [[nodiscard]] core::Result<Observables> observables() const;
     [[nodiscard]] core::Status integrate(mathematics::OdeStepper stepper, double time, double dt);
+    [[nodiscard]] core::Status resolve_collisions();
 
 private:
     [[nodiscard]] std::vector<Vec2> evaluate_accelerations(std::span<const Body> bodies) const;

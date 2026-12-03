@@ -25,3 +25,7 @@ add_test(NAME mathematics.interpolation COMMAND tesract_interpolation_tests)
 add_executable(tesract_physics_tests physics/world.cpp)
 target_link_libraries(tesract_physics_tests PRIVATE tesract_physics tesract_mathematics)
 add_test(NAME physics.world COMMAND tesract_physics_tests)
+
+add_executable(tesract_collision_tests physics/collisions.cpp)
+target_link_libraries(tesract_collision_tests PRIVATE tesract_physics tesract_mathematics)
+add_test(NAME physics.collisions COMMAND tesract_collision_tests)
