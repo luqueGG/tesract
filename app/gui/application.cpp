@@ -1,5 +1,6 @@
 #include "application.hpp"
 
+#include <tesract/configuration.hpp>
 #include <tesract/projectile.hpp>
 #include <tesract/visualization/scene_view.hpp>
 
@@ -11,6 +12,7 @@
 #include <cmath>
 #include <stdexcept>
 #include <string>
+#include <utility>
 
 namespace tesract::gui {
 namespace {
@@ -84,7 +86,7 @@ public:
     Implementation(platform::Resolution resolution, bool hidden)
         : window(resolution, hidden), ui(window)
     {
-        const auto status = simulation.configure(projectile_preset());
+        const auto status = simulation.configure(applied);
         if (const auto* error = std::get_if<core::Error>(&status)) {
             throw std::runtime_error(error->message);
         }
@@ -95,6 +97,7 @@ public:
 
     void report(const core::Status& status)
     {
+        notice.clear();
         if (const auto* error = std::get_if<core::Error>(&status)) {
             message = error->message;
         } else {
@@ -104,15 +107,48 @@ public:
 
     void apply_settings()
     {
-        if (!std::isfinite(draft.timestep) || draft.timestep < 0.001 || draft.timestep > 1.0) {
-            message = "Enter a timestep from 0.001 to 1 s.";
+        configure(projectile_preset(draft));
+    }
+
+    bool configure(SimulationConfig config)
+    {
+        if (!std::isfinite(config.timestep) || config.timestep < 0.001 || config.timestep > 1.0) {
+            notice.clear();
+            message = "The interactive timestep must be between 0.001 and 1 s.";
+            return false;
+        }
+        const auto status = simulation.configure(config);
+        report(status);
+        if (std::holds_alternative<core::Error>(status)) {
+            return false;
+        }
+        accumulated = 0.0;
+        timestep = config.timestep;
+        applied = std::move(config);
+        return true;
+    }
+
+    void file_controls()
+    {
+        if (!ImGui::CollapsingHeader("Scene files")) {
             return;
         }
-        const auto status = simulation.configure(projectile_preset(draft));
-        report(status);
-        if (std::holds_alternative<std::monostate>(status)) {
-            timestep = draft.timestep;
-            accumulated = 0.0;
+        ImGui::InputText("Scene JSON", scene_path, sizeof(scene_path));
+        if (ImGui::Button("Load scene")) {
+            auto config = load_configuration(std::filesystem::u8path(scene_path));
+            if (const auto* error = std::get_if<core::Error>(&config)) {
+                report(*error);
+            } else if (configure(std::get<SimulationConfig>(std::move(config)))) {
+                notice = "Scene loaded.";
+            }
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Save scene")) {
+            const auto status = save_configuration(std::filesystem::u8path(scene_path), applied);
+            report(status);
+            if (std::holds_alternative<std::monostate>(status)) {
+                notice = "Initial scene saved.";
+            }
         }
     }
 
@@ -225,6 +261,9 @@ public:
     UiContext ui;
     Simulation simulation;
     ProjectileSettings draft;
+    SimulationConfig applied = projectile_preset(draft);
+    char scene_path[512] = "scene.json";
+    std::string notice;
     double timestep = draft.timestep;
     double accumulated = 0.0;
     std::string message;
@@ -265,19 +304,25 @@ void Application::frame(double elapsed_seconds, ControlBounds* controls)
     ImGui::SetNextWindowSize({static_cast<float>(panel_width), static_cast<float>(size.height)});
     const auto flags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove;
     if (ImGui::Begin("Simulation", nullptr, flags)) {
-        ImGui::TextUnformatted("Projectile motion");
+        ImGui::TextUnformatted("Simulation");
         ImGui::Separator();
         impl_->playback_controls(controls);
 
         const auto snapshot = impl_->simulation.snapshot();
-        const auto& projectile = snapshot->bodies.front();
         ImGui::Text("Time       %.3f s", snapshot->measurement.time);
-        ImGui::Text("Position   (%.2f, %.2f) m", projectile.position.x, projectile.position.y);
-        ImGui::Text("Velocity   (%.2f, %.2f) m/s", projectile.velocity.x, projectile.velocity.y);
+        if (!snapshot->bodies.empty()) {
+            const auto& body = snapshot->bodies.front();
+            ImGui::Text("Position   (%.2f, %.2f) m", body.position.x, body.position.y);
+            ImGui::Text("Velocity   (%.2f, %.2f) m/s", body.velocity.x, body.velocity.y);
+        }
 
         ImGui::Spacing();
-        ImGui::SeparatorText("Initial conditions");
+        ImGui::SeparatorText("Projectile preset");
         impl_->settings_controls(controls);
+        impl_->file_controls();
+        if (!impl_->notice.empty()) {
+            ImGui::TextWrapped("%s", impl_->notice.c_str());
+        }
         if (!impl_->message.empty()) {
             ImGui::PushStyleColor(ImGuiCol_Text, ImVec4{1.0f, 0.56f, 0.42f, 1.0f});
             ImGui::TextWrapped("%s", impl_->message.c_str());

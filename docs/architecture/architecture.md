@@ -68,7 +68,7 @@ flowchart TB
 | Physics | Physical bodies, forces, torques, motion, energy, momentum, collision detection and response. | FR-13–22 |
 | Scene Management | Hierarchical nodes, object identity, parent-child relationships and structural changes. | FR-23–25 |
 | Visualization | Rendering of shapes, vectors, trajectories and plots; camera movement and zoom. | FR-28–30, FR-32 |
-| Resources and Data | Resource lifetime, simulation configuration serialization, measurement recording and data export. | FR-25, FR-36–38 |
+| Resources and Data | Resource lifetime, document I/O, measurement recording and data export. | FR-25, FR-36–38 |
 | Core Utilities | Shared types, error reporting, logging, identifiers and event primitives. | FR-12, FR-39 |
 | Platform | Windowing, input, filesystem access, timing and optional thread/process management. | FR-27, FR-33–35 |
 
@@ -122,7 +122,7 @@ The MVP executes simulation updates on one owning thread. A future managed worke
 
 ## 4. Technology stack
 
-The following stack is proposed for the MVP. The interactive build pins SDL3 and Dear ImGui to the versions listed below. The headless build uses the standard library.
+The following stack is proposed for the MVP. The interactive build pins SDL3 and Dear ImGui to the versions listed below. The headless build uses the standard library and a private JSON dependency for scene files.
 
 | Technology | Purpose | Adoption |
 |---|---|---|
@@ -134,7 +134,7 @@ The following stack is proposed for the MVP. The interactive build pins SDL3 and
 | SDL3 3.4.22 | Platform abstraction, windowing, input and 2D rendering | GUI backend |
 | Dear ImGui 1.92.5 | Simulation controls and property inspection | GUI dependency |
 | ImPlot | Plotting numerical and physical measurements | Secondary |
-| nlohmann/json | Simulation configuration and JSON serialization | Secondary |
+| nlohmann/json 3.12.0 | Versioned scene configuration | Private API dependency |
 | Standard C++ streams | CSV export | Secondary |
 | spdlog | Diagnostics and logging behind a core interface | Optional; simple logger sufficient initially |
 | Catch2 / CTest | Unit, integration and numerical regression tests | Proposed |
@@ -142,6 +142,8 @@ The following stack is proposed for the MVP. The interactive build pins SDL3 and
 | ThreadSanitizer | Data-race diagnostics when workers are introduced | Deferred |
 | Git | Version control | Baseline |
 | Markdown / Mermaid / PlantUML | Architecture documentation and diagrams | Baseline |
+
+The public API maps the versioned scene format to the runtime's validated configuration. Resources and Data delegates filesystem operations to Platform. [Scene file format](../data-model.md)
 
 The numerical and physical algorithms are implemented within the project rather than delegated to a general-purpose physics engine. SDL3, Dear ImGui and other dependencies are implementation details and must not leak into the headless API. ImPlot and Dear ImGui versions must be selected for mutual compatibility. Linux is the proposed first development target; Windows portability remains a secondary validation target.
 

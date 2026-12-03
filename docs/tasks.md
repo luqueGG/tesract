@@ -90,7 +90,7 @@ Each task contains 2 to 6 activities. Check off an activity in its commit and in
 **Drivers** FR-25, FR-36, FR-38
 
 - [x] TASK-09.1 Implement resource loading, caching, and release through the Resources and Data module.
-- [ ] TASK-09.2 Add configuration save and load with validation and round-trip checks.
+- [x] TASK-09.2 Add configuration save and load with validation and round-trip checks.
 - [ ] TASK-09.3 Export recorded measurements as CSV or JSON with checks for data integrity.
 
 ### TASK-10 · Visualization and portability
