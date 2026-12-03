@@ -11,11 +11,11 @@ The MVP prioritizes numerical accuracy, robustness, modularity and reproducibili
 
 ## 2. Architectural style
 
-The project adopts a **modular monolith**, as established in [ADR-001](ADR_001.md). The engine consists of cohesive modules with explicit C++ interfaces, compiled into one engine library and executed within a single application process. The graphical application and headless clients consume the same simulation core.
+The project adopts a **modular monolith**, as established in [ADR-001](adr/ADR_001.md). The engine consists of cohesive modules with explicit C++ interfaces, compiled into one engine library and executed within a single application process. The graphical application and headless clients consume the same simulation core.
 
 Each module owns its internal implementation and exposes only the interfaces required by its consumers. Dependencies must be acyclic and enforced through CMake targets. Mathematical algorithms and physical models must not depend on graphical interfaces or platform-specific APIs.
 
-The architecture is represented by [DIAG_01](DIAG_01.mmd). Arrows indicate dependencies from consumers to providers.
+The overview below comes from [DIAG_01](../diagrams/architecture/DIAG_01.mmd). Arrows indicate dependencies from consumers to providers. The [diagram index](../diagrams/README.md) also covers the technical architecture, module dependencies, proposed classes, fixed-step execution and numerical methods.
 
 ```mermaid
 flowchart TB
@@ -141,7 +141,7 @@ The following stack is proposed for the MVP. Exact dependency versions will be p
 | AddressSanitizer / UndefinedBehaviorSanitizer | Memory and undefined-behavior diagnostics where supported | Development |
 | ThreadSanitizer | Data-race diagnostics when workers are introduced | Deferred |
 | Git | Version control | Baseline |
-| Markdown / Mermaid | Architecture documentation and diagrams | Baseline |
+| Markdown / Mermaid / PlantUML | Architecture documentation and diagrams | Baseline |
 
 The numerical and physical algorithms are implemented within the project rather than delegated to a general-purpose physics engine. SDL3, Dear ImGui and other dependencies are implementation details and must not leak into the headless API. ImPlot and Dear ImGui versions must be selected for mutual compatibility. Linux is the proposed first development target; Windows portability remains a secondary validation target.
 
@@ -170,10 +170,14 @@ project/
 │   ├── physics/
 │   └── integration/
 └── docs/
-    ├── Architecture.md
-    ├── drivers.md
-    ├── ADR_001.md
-    └── DIAG_01.mmd
+    ├── architecture/
+    │   ├── architecture.md
+    │   ├── drivers.md
+    │   └── adr/
+    │       └── ADR_001.md
+    └── diagrams/
+        ├── architecture/
+        └── img/
 ```
 
 CMake should define internal module targets and aggregate them into the engine library. The GUI executable links the engine and graphical dependencies; headless examples and tests link only the non-graphical targets they require. Internal module targets are build-time boundaries, not independently deployed services.

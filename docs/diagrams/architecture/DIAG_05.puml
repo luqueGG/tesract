@@ -1,0 +1,46 @@
+@startuml
+title DIAG_05 | Proposed communication during a fixed simulation step
+hide footbox
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam maxMessageSize 220
+
+actor "GUI or headless client" as Client
+participant "Simulation\nPublic C++ API" as API
+participant "SimulationRuntime" as Runtime
+participant "SceneGraph" as Scene
+participant "PhysicsWorld" as Physics
+participant "OdeStepper" as Ode
+participant "MeasurementRecorder" as Data
+
+Client -> API : step()
+API -> Runtime : advanceStep()
+Runtime -> Scene : apply pending changes at the step boundary
+Scene --> Runtime : validated scene changes
+Runtime -> Physics : stage body changes and advance by dt
+Physics -> Ode : step(system, staged state, dt)
+loop solver evaluations as needed
+  Ode -> Physics : evaluate system callback at trial state
+  Physics --> Ode : derivative or mechanical state update
+end
+Ode --> Physics : candidate state and status
+
+alt valid numerical step
+  Physics -> Physics : detect and resolve supported collisions
+  Physics --> Runtime : validated body results
+  Runtime -> Runtime : commit step and advance clock
+  Runtime -> Data : record measurements
+  Runtime -> Runtime : publish read-only snapshot
+  Runtime --> API : success
+  API --> Client : success
+  Client -> API : snapshot()
+  API -> Runtime : latest snapshot
+  Runtime --> API : immutable snapshot
+  API --> Client : snapshot for rendering or inspection
+else invalid numerical step
+  Physics --> Runtime : diagnostic
+  Runtime -> Runtime : discard candidate and retain last valid snapshot
+  Runtime --> API : failure status
+  API --> Client : diagnostic
+end
+@enduml

@@ -1,0 +1,43 @@
+@startuml
+!pragma layout smetana
+title DIAG_03 | Engine module dependencies
+top to bottom direction
+skinparam componentStyle rectangle
+skinparam shadowing false
+skinparam backgroundColor white
+
+component "Application / GUI" as GUI
+component "Public C++ API" as API
+component "Simulation Runtime" as Runtime
+component "Scene Management" as Scene
+component "Physics" as Physics
+component "Mathematics" as Math
+component "Visualization" as Visual
+component "Resources and Data" as Data
+component "Core Utilities" as Core
+component "Platform" as Platform
+
+GUI --> API
+GUI --> Visual
+GUI --> Platform
+API --> Runtime
+Runtime --> Scene
+Runtime --> Physics
+Runtime --> Data
+Runtime --> Core
+Physics --> Math
+Physics --> Core
+Scene --> Math
+Scene --> Core
+Math --> Core
+Visual --> Math
+Visual --> Platform
+Data --> Platform
+Data --> Core
+Platform --> Core
+
+legend bottom
+  Arrows point from consumers to providers.
+  CMake targets are the proposed build-time boundaries.
+endlegend
+@enduml

@@ -6,11 +6,9 @@ Software Construction · EPIS-UNSA · 2026-B · Group XX
 ## Case
 <4–6 line description and critical quality attribute>
 ## Chosen Architecture
-```mermaid
-<paste here the contents of docs/architecture/diagramas/arquitectura.mmd>
-```
+[Modular monolith overview (DIAG_01)](architecture/architecture.md#2-architectural-style) · [Architecture diagram index](diagrams/README.md)
 ## Architectural Decisions
-- [ADR-001: Architectural Style](docs/architecture/adr/001-estilo-arquitectonico.md)
+- [ADR-001: Architectural Style](architecture/adr/ADR_001.md)
 - [ADR-002: ...](docs/architecture/adr/002-....md)
 - [ADR-003: ...](docs/architecture/adr/003-....md)
 ## Reflection on the Use of AI (5–8 lines)
