@@ -170,6 +170,8 @@ project/
 │   ├── physics/
 │   └── integration/
 └── docs/
+    ├── bitacora.md
+    ├── tasks.md
     ├── architecture/
     │   ├── architecture.md
     │   ├── drivers.md
@@ -199,5 +201,7 @@ Acceptance thresholds and performance conditions are specified in [Architectural
 ## 7. MVP scope and evolution
 
 The initial implementation should establish Core, Mathematics, Physics, Scene Management and Runtime, followed by the headless API and a minimal graphical application. Resource serialization, plotting and extended physical models follow as time permits. Advanced collision algorithms, full rotational collision dynamics, asynchronous computations and independent simulation processes are outside the baseline or deferred as defined in the drivers.
+
+The implementation plan maps this sequence to activities and acceptance scenarios. [Implementation tasks](../tasks.md)
 
 The one-month deadline is retained from the project drivers, but team size, budget and delivery feasibility remain unconfirmed. The technology selections, repository layout and ownership boundaries in this document are proposed design decisions; they should be revised if implementation or numerical validation exposes limitations.

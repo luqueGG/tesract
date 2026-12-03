@@ -1,6 +1,6 @@
 # Architecture diagrams
 
-The diagrams describe the proposed C++20 physics engine. The class names and call signatures in DIAG_04 and DIAG_05 are design sketches.
+The architecture diagrams DIAG_01 through DIAG_06 are approved and guide the [implementation plan](../tasks.md). The class names and call signatures in DIAG_04 and DIAG_05 are design sketches.
 
 | ID | View | Source | Preview |
 |---|---|---|---|
