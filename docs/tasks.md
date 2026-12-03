@@ -30,7 +30,7 @@ Each task contains 2 to 6 activities. Check off an activity in its commit and in
 
 - [x] TASK-03.1 Define the solver interface and implement explicit Euler and RK4 with analytical ODE checks.
 - [x] TASK-03.2 Implement semi-implicit Euler for compatible mechanical systems. Verify solver selection through the shared interface for QA-06.
-- [ ] TASK-03.3 Implement and test polynomial interpolation and the tridiagonal linear solver.
+- [x] TASK-03.3 Implement and test polynomial interpolation and the tridiagonal linear solver.
 - [ ] TASK-03.4 Implement natural cubic splines and verify knot accuracy and derivative continuity against QA-04.
 
 ### TASK-04 · Physics and collisions
