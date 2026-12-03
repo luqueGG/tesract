@@ -1,6 +1,7 @@
 #pragma once
 
 #include <tesract/runtime/config.hpp>
+#include <tesract/runtime/snapshot.hpp>
 
 #include <thread>
 
@@ -17,6 +18,8 @@ public:
     [[nodiscard]] core::Status reset();
     [[nodiscard]] core::Status advance_step();
     [[nodiscard]] core::Status single_step();
+    [[nodiscard]] SnapshotPtr snapshot() const noexcept { return snapshot_; }
+    [[nodiscard]] std::span<const resources::Measurement> measurements() const noexcept { return recorder_.history(); }
     [[nodiscard]] Playback playback() const noexcept { return playback_; }
 
     [[nodiscard]] double time() const noexcept { return time_; }
@@ -30,6 +33,7 @@ private:
         physics::PhysicsWorld physics;
     };
 
+    [[nodiscard]] static core::Result<SnapshotPtr> capture(const State& state, double time);
     [[nodiscard]] static core::Status apply(State& state, const AddObject& change);
     [[nodiscard]] static core::Status apply(State& state, const UpdateObject& change);
     [[nodiscard]] static core::Status apply(State& state, const RemoveObject& change);
@@ -46,6 +50,9 @@ private:
     double timestep_ = 0.0;
     double time_ = 0.0;
     Playback playback_ = Playback::ready;
+    resources::MeasurementRecorder recorder_;
+    SnapshotPtr baseline_snapshot_;
+    SnapshotPtr snapshot_;
 };
 
 } // namespace tesract::runtime

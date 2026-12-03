@@ -56,6 +56,7 @@ int main()
     unstable.timestep = 4.0;
     unstable.objects = {object};
     check(std::holds_alternative<std::monostate>(runtime.initialize(unstable)), "Initialize a valid resting body");
+    const auto initial_snapshot = runtime.snapshot();
     auto overflow = object;
     overflow.body->applied_acceleration.x = std::numeric_limits<double>::max();
     check(std::holds_alternative<std::monostate>(runtime.queue_change(UpdateObject{overflow})),
@@ -63,8 +64,14 @@ int main()
     check(std::holds_alternative<Error>(runtime.single_step()) && runtime.time() == 0.0
             && runtime.physics_world().find_body({1})->applied_acceleration == Vec2{},
         "A failed step preserves the clock and last valid body state");
+    check(runtime.snapshot() == initial_snapshot && runtime.measurements().empty(),
+        "A failed step preserves the previous snapshot and emits no measurement");
     check(std::holds_alternative<std::monostate>(runtime.single_step()) && runtime.time() == 4.0,
         "A valid step can follow the rejected batch");
+    check(runtime.snapshot() != initial_snapshot && initial_snapshot->measurement.time == 0.0
+            && runtime.snapshot()->measurement.time == 4.0 && runtime.measurements().size() == 1
+            && runtime.measurements().front() == runtime.snapshot()->measurement,
+        "A valid step records a measurement and publishes a new immutable snapshot");
     check(std::holds_alternative<std::monostate>(runtime.start())
             && std::holds_alternative<std::monostate>(runtime.advance_step()) && runtime.time() == 8.0,
         "Start enables running steps");
@@ -79,6 +86,8 @@ int main()
     check(std::holds_alternative<std::monostate>(runtime.reset()) && runtime.time() == 0.0
             && runtime.playback() == Playback::ready && runtime.physics_world().find_body({1})->position == Vec2{},
         "Reset restores the original body state and clock");
+    check(runtime.snapshot() == initial_snapshot && runtime.measurements().empty(),
+        "Reset restores the original snapshot and clears measurements");
     check(std::holds_alternative<std::monostate>(runtime.shutdown()) && !runtime.initialized(),
         "Shutdown releases services");
 }

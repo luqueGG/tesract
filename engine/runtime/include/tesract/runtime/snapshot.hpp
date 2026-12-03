@@ -1,0 +1,29 @@
+#pragma once
+
+#include <tesract/physics/world.hpp>
+#include <tesract/resources/measurements.hpp>
+#include <tesract/scene/scene.hpp>
+
+#include <memory>
+
+namespace tesract::runtime {
+
+struct BodySample {
+    core::BodyId id;
+    physics::Motion motion;
+    physics::Shape shape;
+    mathematics::Vec2 position;
+    mathematics::Vec2 velocity;
+    mathematics::Vec2 acceleration;
+    double angle;
+};
+
+struct Snapshot {
+    resources::Measurement measurement;
+    std::vector<scene::SceneNode> nodes;
+    std::vector<BodySample> bodies;
+};
+
+using SnapshotPtr = std::shared_ptr<const Snapshot>;
+
+} // namespace tesract::runtime

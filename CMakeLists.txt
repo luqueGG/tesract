@@ -8,10 +8,11 @@ add_subdirectory(engine/core)
 add_subdirectory(engine/mathematics)
 add_subdirectory(engine/physics)
 add_subdirectory(engine/scene)
+add_subdirectory(engine/resources)
 add_subdirectory(engine/runtime)
 
 add_library(tesract STATIC)
-target_link_libraries(tesract PRIVATE tesract_core tesract_mathematics tesract_physics tesract_scene tesract_runtime)
+target_link_libraries(tesract PRIVATE tesract_core tesract_mathematics tesract_physics tesract_scene tesract_resources tesract_runtime)
 
 include(CTest)
 if(BUILD_TESTING)

@@ -92,8 +92,16 @@ core::Status SimulationRuntime::initialize(const Config& config)
         return report(std::move(forces));
     }
 
-    baseline_ = staged;
+    auto captured = capture(staged, 0.0);
+    if (const auto* error = std::get_if<Error>(&captured)) {
+        return report(*error);
+    }
+    auto baseline = staged;
+    baseline_ = std::move(baseline);
     state_ = std::move(staged);
+    baseline_snapshot_ = std::get<SnapshotPtr>(std::move(captured));
+    snapshot_ = baseline_snapshot_;
+    recorder_.clear();
     playback_ = Playback::ready;
     stepper_ = stepper;
     timestep_ = config.timestep;
@@ -110,6 +118,9 @@ core::Status SimulationRuntime::shutdown()
     pending_.clear();
     state_.reset();
     baseline_.reset();
+    snapshot_.reset();
+    baseline_snapshot_.reset();
+    recorder_.clear();
     playback_ = Playback::ready;
     stepper_ = nullptr;
     timestep_ = 0.0;
@@ -170,6 +181,8 @@ core::Status SimulationRuntime::reset()
     }
     auto restored = *baseline_;
     state_ = std::move(restored);
+    snapshot_ = baseline_snapshot_;
+    recorder_.clear();
     pending_.clear();
     time_ = 0.0;
     playback_ = Playback::ready;
@@ -210,9 +223,46 @@ core::Status SimulationRuntime::advance()
     if (failed(status)) {
         return report(std::move(status));
     }
+    const double next_time = time_ + timestep_;
+    auto captured = capture(staged, next_time);
+    if (const auto* error = std::get_if<Error>(&captured)) {
+        return report(*error);
+    }
+    auto next = std::get<SnapshotPtr>(std::move(captured));
+    recorder_.record(next->measurement);
     state_ = std::move(staged);
-    time_ += timestep_;
+    snapshot_ = std::move(next);
+    time_ = next_time;
     return std::monostate{};
+}
+
+core::Result<SnapshotPtr> SimulationRuntime::capture(const State& state, double time)
+{
+    const auto measured = state.physics.observables();
+    if (const auto* error = std::get_if<Error>(&measured)) {
+        return *error;
+    }
+    const auto acceleration = state.physics.accelerations();
+    if (const auto* error = std::get_if<Error>(&acceleration)) {
+        return *error;
+    }
+
+    const auto& values = std::get<physics::Observables>(measured);
+    const auto& vectors = std::get<std::vector<mathematics::Vec2>>(acceleration);
+    auto snapshot = std::make_shared<Snapshot>();
+    snapshot->measurement = {time, values.momentum.x, values.momentum.y, values.kinetic_energy,
+        values.gravitational_energy, values.elastic_energy};
+    const auto nodes = state.scene.nodes();
+    snapshot->nodes.assign(nodes.begin(), nodes.end());
+
+    const auto bodies = state.physics.bodies();
+    snapshot->bodies.reserve(bodies.size());
+    for (std::size_t i = 0; i < bodies.size(); ++i) {
+        const auto& body = bodies[i];
+        snapshot->bodies.push_back({body.id, body.motion, body.shape,
+            body.position, body.velocity, vectors[i], body.angle});
+    }
+    return SnapshotPtr{std::move(snapshot)};
 }
 
 } // namespace tesract::runtime
