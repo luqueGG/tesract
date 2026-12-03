@@ -50,7 +50,7 @@ Each task contains 2 to 6 activities. Check off an activity in its commit and in
 
 - [x] TASK-05.1 Add the scene hierarchy and associate nodes with physical bodies through stable identifiers.
 - [x] TASK-05.2 Add service initialization and shutdown and coordinate queued scene changes on the simulation thread at fixed-step boundaries.
-- [ ] TASK-05.3 Validate configuration and stage physics updates. Verify that an invalid timestep, body mass, or numerical step preserves the last valid state.
+- [x] TASK-05.3 Validate configuration and stage physics updates. Verify that an invalid timestep, body mass, or numerical step preserves the last valid state.
 - [ ] TASK-05.4 Add start, pause, resume, single-step, and reset behavior, including restoration of configured initial conditions.
 - [ ] TASK-05.5 Record measurements and publish read-only snapshots after successful steps.
 

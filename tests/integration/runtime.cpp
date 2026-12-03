@@ -2,6 +2,8 @@
 
 #include <tesract/runtime/runtime.hpp>
 
+#include <limits>
+
 int main()
 {
     using namespace tesract::runtime;
@@ -39,6 +41,30 @@ int main()
             && std::holds_alternative<std::monostate>(runtime.advance_step())
             && runtime.scene_graph().nodes().empty() && runtime.physics_world().bodies().empty(),
         "Removal releases the scene object and body together");
+    Config invalid = config;
+    invalid.timestep = 0.0;
+    const double valid_time = runtime.time();
+    check(std::holds_alternative<Error>(runtime.initialize(invalid)) && runtime.time() == valid_time,
+        "QA-05 invalid timestep leaves the valid runtime intact");
+    invalid = config;
+    invalid.objects = {object};
+    invalid.objects.front().body->mass = 0.0;
+    check(std::holds_alternative<Error>(runtime.initialize(invalid)) && runtime.time() == valid_time,
+        "QA-05 invalid mass leaves the valid runtime intact");
+
+    Config unstable = config;
+    unstable.timestep = 4.0;
+    unstable.objects = {object};
+    check(std::holds_alternative<std::monostate>(runtime.initialize(unstable)), "Initialize a valid resting body");
+    auto overflow = object;
+    overflow.body->applied_acceleration.x = std::numeric_limits<double>::max();
+    check(std::holds_alternative<std::monostate>(runtime.queue_change(UpdateObject{overflow})),
+        "The candidate acceleration is finite before the step");
+    check(std::holds_alternative<Error>(runtime.advance_step()) && runtime.time() == 0.0
+            && runtime.physics_world().find_body({1})->applied_acceleration == Vec2{},
+        "A failed step preserves the clock and last valid body state");
+    check(std::holds_alternative<std::monostate>(runtime.advance_step()) && runtime.time() == 4.0,
+        "A valid step can follow the rejected batch");
     check(std::holds_alternative<std::monostate>(runtime.shutdown()) && !runtime.initialized(),
         "Shutdown releases services");
 }

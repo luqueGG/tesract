@@ -1,5 +1,9 @@
 #include <tesract/runtime/runtime.hpp>
 
+#include <tesract/core/logger.hpp>
+
+#include <cmath>
+#include <iostream>
 #include <utility>
 
 namespace tesract::runtime {
@@ -11,6 +15,14 @@ using core::ErrorCode;
 bool failed(const core::Status& status)
 {
     return std::holds_alternative<Error>(status);
+}
+
+core::Status report(core::Status status)
+{
+    if (const auto* error = std::get_if<Error>(&status)) {
+        core::Logger(std::clog).log(core::LogLevel::error, error->message);
+    }
+    return status;
 }
 
 bool matching_body(const SceneObject& object)
@@ -63,19 +75,27 @@ core::Status SimulationRuntime::initialize(const Config& config)
     if (!on_owner()) {
         return Error{ErrorCode::invalid_argument, "Initialize from the simulation owner thread"};
     }
+    const auto stepper = mathematics::select_stepper(config.method);
+    if (!std::isfinite(config.timestep) || config.timestep <= 0.0 || !stepper) {
+        return report(Error{ErrorCode::invalid_argument, "Invalid fixed timestep or ODE method"});
+    }
+
     State staged;
     for (const auto& object : config.objects) {
         auto status = apply(staged, AddObject{object});
         if (failed(status)) {
-            return status;
+            return report(std::move(status));
         }
     }
     auto forces = staged.physics.set_forces(config.forces);
     if (failed(forces)) {
-        return forces;
+        return report(std::move(forces));
     }
 
     state_ = std::move(staged);
+    stepper_ = stepper;
+    timestep_ = config.timestep;
+    time_ = 0.0;
     pending_.clear();
     return std::monostate{};
 }
@@ -87,6 +107,9 @@ core::Status SimulationRuntime::shutdown()
     }
     pending_.clear();
     state_.reset();
+    stepper_ = nullptr;
+    timestep_ = 0.0;
+    time_ = 0.0;
     return std::monostate{};
 }
 
@@ -120,9 +143,18 @@ core::Status SimulationRuntime::advance_step()
     auto staged = *state_;
     auto status = apply_pending(staged);
     if (failed(status)) {
-        return status;
+        return report(std::move(status));
+    }
+    status = staged.physics.integrate(stepper_, time_, timestep_);
+    if (failed(status)) {
+        return report(std::move(status));
+    }
+    status = staged.physics.resolve_collisions();
+    if (failed(status)) {
+        return report(std::move(status));
     }
     state_ = std::move(staged);
+    time_ += timestep_;
     return std::monostate{};
 }
 
