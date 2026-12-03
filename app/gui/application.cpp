@@ -8,7 +8,9 @@
 #include <imgui.h>
 
 #include <algorithm>
+#include <cmath>
 #include <stdexcept>
+#include <string>
 
 namespace tesract::gui {
 namespace {
@@ -84,9 +86,128 @@ public:
         }
     }
 
+    void report(const core::Status& status)
+    {
+        if (const auto* error = std::get_if<core::Error>(&status)) {
+            message = error->message;
+        } else {
+            message.clear();
+        }
+    }
+
+    void apply_settings()
+    {
+        if (!std::isfinite(draft.timestep) || draft.timestep < 0.001 || draft.timestep > 1.0) {
+            message = "Enter a timestep from 0.001 to 1 s.";
+            return;
+        }
+        const auto status = simulation.configure(projectile_preset(draft));
+        report(status);
+        if (std::holds_alternative<std::monostate>(status)) {
+            timestep = draft.timestep;
+            accumulated = 0.0;
+        }
+    }
+
+    void tick(double elapsed_seconds)
+    {
+        if (simulation.playback() != Playback::running) {
+            return;
+        }
+        accumulated += std::clamp(elapsed_seconds, 0.0, 0.25);
+        while (accumulated >= timestep) {
+            const auto status = simulation.step();
+            if (std::holds_alternative<core::Error>(status)) {
+                report(status);
+                if (const auto paused = simulation.pause(); std::holds_alternative<core::Error>(paused)) {
+                    report(paused);
+                }
+                accumulated = 0;
+                return;
+            }
+            accumulated -= timestep;
+        }
+    }
+
+    void playback_controls()
+    {
+        const auto playback = simulation.playback();
+        const auto label = playback == Playback::running ? "Pause" : playback == Playback::paused ? "Resume" : "Run";
+        if (ImGui::Button(label, {86, 0})) {
+            switch (playback) {
+            case Playback::ready: report(simulation.start()); break;
+            case Playback::running: report(simulation.pause()); break;
+            case Playback::paused: report(simulation.resume()); break;
+            }
+            accumulated = 0.0;
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Reset", {86, 0})) {
+            report(simulation.reset());
+            accumulated = 0.0;
+        }
+        ImGui::BeginDisabled(simulation.playback() == Playback::running);
+        if (ImGui::Button("Single step", {178, 0})) {
+            report(simulation.single_step());
+        }
+        ImGui::EndDisabled();
+    }
+
+    void settings_controls()
+    {
+        ImGui::SetNextItemWidth(145.0f);
+        if (ImGui::BeginCombo("ODE solver", solver_label(draft.method))) {
+            for (const auto method : {mathematics::OdeMethod::explicit_euler,
+                     mathematics::OdeMethod::semi_implicit_euler, mathematics::OdeMethod::rk4}) {
+                if (ImGui::Selectable(solver_label(method), draft.method == method)) {
+                    draft.method = method;
+                }
+            }
+            ImGui::EndCombo();
+        }
+        input("Timestep (s)", draft.timestep, "%.4f");
+        input("Mass (kg)", draft.mass);
+        input("Radius (m)", draft.radius);
+        input("Start x (m)", draft.position.x);
+        input("Start y (m)", draft.position.y);
+        input("Velocity x (m/s)", draft.velocity.x);
+        input("Velocity y (m/s)", draft.velocity.y);
+        input("Gravity x (m/s^2)", draft.gravity.x);
+        input("Gravity y (m/s^2)", draft.gravity.y);
+
+        if (ImGui::Button("Apply settings")) {
+            apply_settings();
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Defaults")) {
+            draft = ProjectileSettings{};
+            apply_settings();
+        }
+    }
+
+    static const char* solver_label(mathematics::OdeMethod method)
+    {
+        switch (method) {
+        case mathematics::OdeMethod::explicit_euler: return "Explicit Euler";
+        case mathematics::OdeMethod::semi_implicit_euler: return "Semi-implicit Euler";
+        case mathematics::OdeMethod::rk4: return "RK4";
+        }
+        return "Unknown solver";
+    }
+
+    static void input(const char* label, double& value, const char* format = "%.3f")
+    {
+        ImGui::SetNextItemWidth(115.0f);
+        ImGui::InputDouble(label, &value, 0.0, 0.0, format);
+    }
+
     platform::Window window;
     UiContext ui;
     Simulation simulation;
+    ProjectileSettings draft;
+    double timestep = draft.timestep;
+    double accumulated = 0.0;
+    std::string message;
 };
 
 Application::Application(platform::Resolution resolution, bool hidden)
@@ -106,16 +227,12 @@ bool Application::poll()
     return true;
 }
 
-void Application::frame()
+void Application::frame(double elapsed_seconds)
 {
+    impl_->tick(elapsed_seconds);
     auto& window = impl_->window;
     const auto size = window.output_resolution();
     const int panel_width = std::clamp(size.width / 3, 260, 360);
-    const auto snapshot = impl_->simulation.snapshot();
-
-    SDL_SetRenderDrawColor(window.renderer(), 12, 22, 32, 255);
-    SDL_RenderClear(window.renderer());
-    visualization::draw_scene(window, {panel_width, 0, size.width - panel_width, size.height}, shapes(*snapshot));
 
     ImGui_ImplSDLRenderer3_NewFrame();
     ImGui_ImplSDL3_NewFrame();
@@ -126,11 +243,30 @@ void Application::frame()
     if (ImGui::Begin("Simulation", nullptr, flags)) {
         ImGui::TextUnformatted("Projectile motion");
         ImGui::Separator();
-        ImGui::Text("Time   %.3f s", snapshot->measurement.time);
-        ImGui::Text("Bodies %zu", snapshot->bodies.size());
+        impl_->playback_controls();
+
+        const auto snapshot = impl_->simulation.snapshot();
+        const auto& projectile = snapshot->bodies.front();
+        ImGui::Text("Time       %.3f s", snapshot->measurement.time);
+        ImGui::Text("Position   (%.2f, %.2f) m", projectile.position.x, projectile.position.y);
+        ImGui::Text("Velocity   (%.2f, %.2f) m/s", projectile.velocity.x, projectile.velocity.y);
+
+        ImGui::Spacing();
+        ImGui::SeparatorText("Initial conditions");
+        impl_->settings_controls();
+        if (!impl_->message.empty()) {
+            ImGui::PushStyleColor(ImGuiCol_Text, ImVec4{1.0f, 0.56f, 0.42f, 1.0f});
+            ImGui::TextWrapped("%s", impl_->message.c_str());
+            ImGui::PopStyleColor();
+        }
     }
     ImGui::End();
     ImGui::Render();
+
+    const auto snapshot = impl_->simulation.snapshot();
+    SDL_SetRenderDrawColor(window.renderer(), 12, 22, 32, 255);
+    SDL_RenderClear(window.renderer());
+    visualization::draw_scene(window, {panel_width, 0, size.width - panel_width, size.height}, shapes(*snapshot));
     ImGui_ImplSDLRenderer3_RenderDrawData(ImGui::GetDrawData(), window.renderer());
     window.present();
 }

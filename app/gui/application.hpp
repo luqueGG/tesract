@@ -12,7 +12,7 @@ public:
     ~Application();
 
     [[nodiscard]] bool poll();
-    void frame();
+    void frame(double elapsed_seconds);
 
 private:
     class Implementation;

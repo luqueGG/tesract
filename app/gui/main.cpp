@@ -3,6 +3,7 @@
 #include <SDL3/SDL_main.h>
 
 #include <charconv>
+#include <chrono>
 #include <iostream>
 #include <stdexcept>
 #include <string_view>
@@ -43,8 +44,11 @@ int main(int argc, char* argv[])
         }
 
         tesract::gui::Application application(resolution);
+        auto last_frame = std::chrono::steady_clock::now();
         while (application.poll()) {
-            application.frame();
+            const auto now = std::chrono::steady_clock::now();
+            application.frame(std::chrono::duration<double>(now - last_frame).count());
+            last_frame = now;
             SDL_Delay(1);
         }
         return 0;

@@ -6,7 +6,7 @@
 namespace tesract::visualization {
 namespace {
 
-void fill_circle(SDL_Renderer* renderer, float x, float y, double radius, SDL_Rect viewport)
+void fill_circle(SDL_Renderer* renderer, double x, double y, double radius, SDL_Rect viewport)
 {
     const double first = std::max<double>(viewport.y, y - radius);
     const double last = std::min<double>(viewport.y + viewport.h - 1, y + radius);
@@ -74,7 +74,7 @@ void draw_scene(const platform::Window& window, SDL_Rect viewport, std::span<con
             SDL_SetRenderDrawColor(renderer, 115, 133, 153, 255);
         }
         if (shape.shape == Shape::circle) {
-            fill_circle(renderer, static_cast<float>(x), static_cast<float>(y), width, viewport);
+            fill_circle(renderer, x, y, width, viewport);
         } else {
             const SDL_FRect rect{static_cast<float>(left), static_cast<float>(top),
                 static_cast<float>(right - left), static_cast<float>(bottom - top)};
