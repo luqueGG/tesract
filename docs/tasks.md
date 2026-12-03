@@ -100,7 +100,7 @@ Each task contains 2 to 6 activities. Check off an activity in its commit and in
 
 - [x] TASK-10.1 Add configurable simulation duration and time scale.
 - [x] TASK-10.2 Add camera movement and zoom, vector and collision overlays, and spline-based trajectory overlays.
-- [ ] TASK-10.3 Plot recorded physical and numerical variables over time.
+- [x] TASK-10.3 Plot recorded physical and numerical variables over time.
 - [ ] TASK-10.4 Run the baseline headless tests on supported Linux and Windows toolchains and record results against QA-10.
 
 ## Deferred work

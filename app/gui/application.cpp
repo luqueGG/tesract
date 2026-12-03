@@ -1,4 +1,5 @@
 #include "application.hpp"
+#include "measurement_plot.hpp"
 
 #include <tesract/configuration.hpp>
 #include <tesract/projectile.hpp>
@@ -422,6 +423,7 @@ public:
     bool show_force = false;
     bool show_velocity = false;
     bool show_contacts = false;
+    int measurement_selection = 0;
     core::BodyId trajectory_body;
     std::vector<visualization::TrajectorySample> trajectory;
 };
@@ -483,6 +485,7 @@ void Application::frame(double elapsed_seconds, ControlBounds* controls)
         impl_->settings_controls(controls);
         impl_->file_controls();
         impl_->view_controls();
+        draw_measurements(impl_->simulation.measurements(), impl_->measurement_selection);
         if (!impl_->notice.empty()) {
             ImGui::TextWrapped("%s", impl_->notice.c_str());
         }

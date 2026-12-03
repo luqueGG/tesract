@@ -112,7 +112,7 @@ Pausing stops simulation advancement without blocking GUI interaction. Reset res
 
 ### 3.4 Visualization and GUI
 
-The graphical application accesses simulation operations through the public API. Visualization consumes read-only snapshots supplied by the application and does not mutate physical state or depend directly on the physics module. Initial features include body rendering and controls for simulation execution and parameters. Plotting, trajectory overlays and camera controls follow their assigned priorities.
+The graphical application accesses simulation operations through the public API. Visualization consumes read-only snapshots supplied by the application and does not mutate physical state or depend directly on the physics module. Initial features include body rendering and controls for simulation execution and parameters. Measurements plot recorded energy, momentum, and timestep values using Dear ImGui. Camera controls and overlays render contact geometry, velocity, force, and a natural spline through recent samples of the first dynamic body.
 
 ### 3.5 Memory and concurrency
 
@@ -133,7 +133,7 @@ The following stack is proposed for the MVP. The interactive build pins SDL3 and
 | GCC or Clang | Linux compilation; Windows toolchain to be validated | Recommended |
 | SDL3 3.4.22 | Platform abstraction, windowing, input and 2D rendering | GUI backend |
 | Dear ImGui 1.92.5 | Simulation controls and property inspection | GUI dependency |
-| ImPlot | Plotting numerical and physical measurements | Secondary |
+| Dear ImGui plots | Recorded energy, momentum, and numerical timesteps | GUI |
 | nlohmann/json 3.12.0 | Versioned scene configuration | Private API dependency |
 | Standard C++ streams | CSV export | Secondary |
 | spdlog | Diagnostics and logging behind a core interface | Optional; simple logger sufficient initially |
@@ -145,7 +145,7 @@ The following stack is proposed for the MVP. The interactive build pins SDL3 and
 
 The public API maps the versioned scene format to the runtime's validated configuration. Resources and Data delegates filesystem operations to Platform. [Scene file format](../data-model.md)
 
-The numerical and physical algorithms are implemented within the project rather than delegated to a general-purpose physics engine. SDL3, Dear ImGui and other dependencies are implementation details and must not leak into the headless API. ImPlot and Dear ImGui versions must be selected for mutual compatibility. Linux is the proposed first development target; Windows portability remains a secondary validation target.
+The numerical and physical algorithms are implemented within the project rather than delegated to a general-purpose physics engine. SDL3, Dear ImGui and other dependencies are implementation details and must not leak into the headless API. Linux is the proposed first development target; Windows portability remains a secondary validation target.
 
 ## 5. Proposed repository structure
 
