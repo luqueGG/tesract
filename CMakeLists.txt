@@ -22,6 +22,8 @@ option(TESRACT_BUILD_GUI "Build the interactive SDL3 application" OFF)
 if(TESRACT_BUILD_GUI)
     add_subdirectory(engine/platform)
     include(app/gui/dependencies.cmake)
+    add_subdirectory(engine/visualization)
+    add_subdirectory(app/gui)
 endif()
 
 include(CTest)
