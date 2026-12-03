@@ -19,7 +19,7 @@ Each task contains 2 to 6 activities. Check off an activity in its commit and in
 **Depends on** TASK-01  
 **Drivers** FR-05, FR-07, FR-08, FR-11, FR-12, QA-01, QA-02, QA-05
 
-- [ ] TASK-02.1 Implement double-precision 2D vectors, matrices, and transformations with unit tests.
+- [x] TASK-02.1 Implement double-precision 2D vectors, matrices, and transformations with unit tests.
 - [ ] TASK-02.2 Implement composite trapezoidal and Simpson quadrature and verify the quadratic integral in QA-01.
 - [ ] TASK-02.3 Implement bisection and Newton–Raphson with configurable tolerances and iteration limits. Check convergence, invalid brackets, non-finite inputs, and failure reporting against QA-02 and QA-05.
 
