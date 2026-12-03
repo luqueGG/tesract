@@ -77,4 +77,12 @@ int main()
     check(final.elastic_energy + final.kinetic_energy < initial.elastic_energy + initial.kinetic_energy
             && spring_world.find_body({2})->position == anchor.position,
         "Damping dissipates energy and the spring anchor remains fixed");
+
+    PhysicsWorld rotating;
+    check(std::holds_alternative<std::monostate>(rotating.add_body(
+        Body{.id = {1}, .inertia = 2.0, .applied_torque = 3.0})), "Add a body with applied torque");
+    check(std::holds_alternative<std::monostate>(rotating.integrate(rk4, 0.0, 1.0)), "Integrate rotation");
+    const auto* rotated = rotating.find_body({1});
+    check(std::abs(rotated->angle - 0.75) < 1e-12 && std::abs(rotated->angular_velocity - 1.5) < 1e-12,
+        "RK4 agrees with the constant-torque analytical angular motion");
 }

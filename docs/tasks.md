@@ -82,7 +82,7 @@ Each task contains 2 to 6 activities. Check off an activity in its commit and in
 
 - [x] TASK-08.1 Add forward and central finite differences and compare them with analytical derivatives.
 - [x] TASK-08.2 Extend supported collisions with contact geometry and enter, stay, and exit events. Verify event ordering at fixed steps.
-- [ ] TASK-08.3 Stage friction and rotational motion for supported models, with tests for each extension.
+- [x] TASK-08.3 Stage friction and rotational motion for supported models, with tests for each extension.
 
 ### TASK-09 · Resources and export
 

@@ -91,7 +91,7 @@ Numerical computations use double-precision floating point. Methods validate the
 
 Physics owns physical state, including body mass, position, velocity and force accumulation. Scene Management owns the node hierarchy and associates physical objects with stable identifiers. The runtime coordinates these systems without duplicating authoritative physical state.
 
-The baseline supports static and dynamic bodies, gravity, damping, springs, circle and axis-aligned bounding box collisions, and basic translational collision response. Friction, full rotational dynamics and extended contact handling are staged according to the drivers. Rotating a visual shape does not imply support for oriented-box collision detection.
+The baseline supports static and dynamic bodies, gravity, damping, springs, circle and axis-aligned bounding box collisions, and basic translational collision response. Contacts include a point, normal, penetration, and fixed-step enter, stay, and exit events ordered by body ID. The engine integrates angular motion under applied torque and supports Coulomb friction at discrete contacts, with rolling impulses for circles. AABB collision geometry stays axis-aligned.
 
 Numerical methods are applied to physical problems: ODE solvers advance body states, quadrature estimates accumulated quantities, root solvers locate bracketed events such as impact times, and splines reconstruct sampled trajectories. Continuous collision detection is not implied by the availability of root solvers.
 

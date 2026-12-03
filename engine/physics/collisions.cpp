@@ -102,6 +102,49 @@ double first_weight(const Body& first, const Body& second)
     return b / (a + b);
 }
 
+struct ContactMass {
+    double inverse_mass;
+    double inverse_inertia;
+    double lever;
+};
+
+ContactMass contact_mass(const Body& body, double direction)
+{
+    if (body.motion == Motion::static_body) {
+        return {};
+    }
+    // Circular bodies can roll. An AABB retains a fixed collision orientation.
+    if (const auto* circle = std::get_if<Circle>(&body.shape)) {
+        return {1.0 / body.mass, 1.0 / body.inertia, circle->radius * direction};
+    }
+    return {1.0 / body.mass, 0.0, 0.0};
+}
+
+bool apply_friction(Body& first, Body& second, Vec2 normal, double normal_speed_change)
+{
+    const double coefficient = std::min(first.friction, second.friction);
+    if (coefficient == 0.0) {
+        return true;
+    }
+    const Vec2 tangent{-normal.y, normal.x};
+    const auto a = contact_mass(first, 1.0);
+    const auto b = contact_mass(second, -1.0);
+    const double linear = a.inverse_mass + b.inverse_mass;
+    const double effective = linear + a.lever * a.lever * a.inverse_inertia + b.lever * b.lever * b.inverse_inertia;
+    const double slip = mathematics::dot(second.velocity - first.velocity, tangent)
+        + b.lever * second.angular_velocity - a.lever * first.angular_velocity;
+    const double limit = coefficient * (normal_speed_change / linear);
+    if (!std::isfinite(effective) || effective <= 0.0 || !std::isfinite(slip) || !std::isfinite(limit)) {
+        return false;
+    }
+    const double impulse = std::clamp(-slip / effective, -limit, limit);
+    first.velocity = first.velocity - tangent * (impulse * a.inverse_mass);
+    second.velocity = second.velocity + tangent * (impulse * b.inverse_mass);
+    first.angular_velocity -= impulse * a.lever * a.inverse_inertia;
+    second.angular_velocity += impulse * b.lever * b.inverse_inertia;
+    return std::isfinite(first.angular_velocity) && std::isfinite(second.angular_velocity);
+}
+
 bool resolve(Body& first, Body& second, Geometry collision)
 {
     if (!finite(collision.normal) || !std::isfinite(collision.depth)) {
@@ -123,6 +166,9 @@ bool resolve(Body& first, Body& second, Geometry collision)
         const double bounce = 1.0 + std::min(first.restitution, second.restitution);
         first.velocity = first.velocity + normal * ((approach * weight_a) * bounce);
         second.velocity = second.velocity - normal * ((approach * weight_b) * bounce);
+        if (!apply_friction(first, second, normal, -approach * bounce)) {
+            return false;
+        }
     }
     return finite(first.position) && finite(second.position)
         && finite(first.velocity) && finite(second.velocity);

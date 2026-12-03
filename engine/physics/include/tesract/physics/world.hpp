@@ -34,6 +34,7 @@ struct Body {
     double angle = 0.0;
     double angular_velocity = 0.0;
     double applied_torque = 0.0;
+    double friction = 0.0;
 };
 
 struct Spring {

@@ -34,15 +34,15 @@ core::Status validate(const Body& body)
     if (!finite(body.position) || !finite(body.velocity) || !finite(body.applied_acceleration)
         || !finite(body.applied_force) || !std::isfinite(body.mass) || !std::isfinite(body.inertia)
         || !std::isfinite(body.angle) || !std::isfinite(body.angular_velocity)
-        || !std::isfinite(body.applied_torque) || !std::isfinite(body.restitution)) {
+        || !std::isfinite(body.applied_torque) || !std::isfinite(body.restitution) || !std::isfinite(body.friction)) {
         return Error{ErrorCode::non_finite_input, "Body properties must be finite"};
     }
     if (!body.id.valid() || !valid(body.shape)
         || (body.motion != Motion::dynamic_body && body.motion != Motion::static_body)
         || body.mass < 0.0 || body.inertia < 0.0
         || (body.motion == Motion::dynamic_body && (body.mass == 0.0 || body.inertia == 0.0))
-        || body.restitution < 0.0 || body.restitution > 1.0) {
-        return Error{ErrorCode::invalid_argument, "Invalid body identifier, motion, dimensions, mass, inertia or restitution"};
+        || body.restitution < 0.0 || body.restitution > 1.0 || body.friction < 0.0) {
+        return Error{ErrorCode::invalid_argument, "Invalid body identifier, motion, dimensions, mass, inertia, restitution or friction"};
     }
     return std::monostate{};
 }
@@ -167,7 +167,8 @@ core::Result<Observables> PhysicsWorld::observables() const
     for (const auto& body : bodies_) {
         if (body.motion == Motion::dynamic_body) {
             result.momentum = result.momentum + body.velocity * body.mass;
-            result.kinetic_energy += 0.5 * body.mass * mathematics::dot(body.velocity, body.velocity);
+            result.kinetic_energy += 0.5 * body.mass * mathematics::dot(body.velocity, body.velocity)
+                + (0.5 * body.inertia * body.angular_velocity) * body.angular_velocity;
             result.gravitational_energy -= body.mass * mathematics::dot(forces_.gravity, body.position);
         }
     }
@@ -198,21 +199,29 @@ core::Status PhysicsWorld::integrate(mathematics::OdeStepper stepper, double tim
         return std::monostate{};
     }
 
-    const auto dimensions = bodies_.size() * 2;
+    constexpr std::size_t coordinates = 3;
+    const auto dimensions = bodies_.size() * coordinates;
     OdeState initial(dimensions * 2);
     for (std::size_t i = 0; i < bodies_.size(); ++i) {
-        initial[2 * i] = bodies_[i].position.x;
-        initial[2 * i + 1] = bodies_[i].position.y;
-        initial[dimensions + 2 * i] = bodies_[i].velocity.x;
-        initial[dimensions + 2 * i + 1] = bodies_[i].velocity.y;
+        const auto index = coordinates * i;
+        const auto& body = bodies_[i];
+        initial[index] = body.position.x;
+        initial[index + 1] = body.position.y;
+        initial[index + 2] = body.angle;
+        initial[dimensions + index] = body.velocity.x;
+        initial[dimensions + index + 1] = body.velocity.y;
+        initial[dimensions + index + 2] = body.angular_velocity;
     }
 
     auto trial = bodies_;
     const auto unpack = [&](std::span<const double> positions, std::span<const double> velocities) {
         for (std::size_t i = 0; i < trial.size(); ++i) {
             if (trial[i].motion == Motion::dynamic_body) {
-                trial[i].position = {positions[2 * i], positions[2 * i + 1]};
-                trial[i].velocity = {velocities[2 * i], velocities[2 * i + 1]};
+                const auto index = coordinates * i;
+                trial[i].position = {positions[index], positions[index + 1]};
+                trial[i].angle = positions[index + 2];
+                trial[i].velocity = {velocities[index], velocities[index + 1]};
+                trial[i].angular_velocity = velocities[index + 2];
             }
         }
     };
@@ -221,9 +230,11 @@ core::Status PhysicsWorld::integrate(mathematics::OdeStepper stepper, double tim
         const auto values = evaluate_accelerations(trial);
         OdeState result;
         result.reserve(dimensions);
-        for (const auto& value : values) {
-            result.push_back(value.x);
-            result.push_back(value.y);
+        for (std::size_t i = 0; i < values.size(); ++i) {
+            result.push_back(values[i].x);
+            result.push_back(values[i].y);
+            const auto& body = trial[i];
+            result.push_back(body.motion == Motion::dynamic_body ? body.applied_torque / body.inertia : 0.0);
         }
         return result;
     };

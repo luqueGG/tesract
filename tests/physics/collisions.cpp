@@ -72,4 +72,17 @@ int main()
             && std::holds_alternative<std::monostate>(ordered.remove_body({9})), "Remove previously contacting bodies");
     step(0.03, CollisionPhase::exit);
     check(ordered.contacts().empty(), "Exit events refer to previous geometry and leave no active contacts");
+
+    PhysicsWorld rolling;
+    check(std::holds_alternative<std::monostate>(rolling.add_body(
+        Body{.id = {1}, .motion = Motion::static_body, .shape = Aabb{{2, 0.5}},
+            .position = {0, -0.5}, .restitution = 0, .friction = 0.5})), "Add a rough stationary surface");
+    check(std::holds_alternative<std::monostate>(rolling.add_body(
+        Body{.id = {2}, .position = {0, 0.375}, .velocity = {3, -2}, .restitution = 0,
+            .inertia = 0.125, .friction = 0.5})), "Add a sliding circle");
+    check(std::holds_alternative<std::monostate>(rolling.resolve_collisions()), "Resolve a frictional impact");
+    const auto* circle = rolling.find_body({2});
+    check(circle->velocity == Vec2{2, 0} && circle->angular_velocity == -4.0,
+        "The Coulomb-limited impulse reduces sliding and gives the circle spin");
+    check(rolling.find_body({1})->angular_velocity == 0.0, "The static AABB does not spin");
 }
