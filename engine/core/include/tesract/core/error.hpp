@@ -12,6 +12,7 @@ enum class ErrorCode {
     not_bracketed,
     zero_derivative,
     non_convergence,
+    io_error,
 };
 
 struct Error {
