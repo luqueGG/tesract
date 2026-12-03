@@ -1,0 +1,82 @@
+@startuml
+!pragma layout smetana
+title DIAG_04 | Proposed simulation classes and interfaces
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam backgroundColor white
+
+package "Public C++ API" {
+  class Simulation {
+    +configure(config)
+    +step()
+    +snapshot()
+  }
+}
+
+package "Simulation Runtime" {
+  class SimulationRuntime {
+    -time: double
+    -fixedTimestep: double
+    +advanceStep()
+  }
+  class SimulationSnapshot <<read-only view>> {
+    +time: double
+    +bodySamples()
+  }
+}
+
+package "Scene Management" {
+  class SceneGraph {
+    +applyPendingChanges()
+  }
+  class SceneNode {
+    +id: NodeId
+    +bodyId: optional<BodyId>
+  }
+}
+
+package Physics {
+  class PhysicsWorld {
+    +evaluateForces(state)
+    +integrate(dt)
+    +resolveCollisions()
+  }
+  class BodyState {
+    +mass: double
+    +position: Vec2
+    +velocity: Vec2
+  }
+  interface ForceModel {
+    +evaluate(state)
+  }
+}
+
+package Mathematics {
+  interface OdeStepper {
+    +step(system, state, dt): StepResult
+  }
+  class EulerStepper
+  class SemiImplicitEulerStepper
+  class Rk4Stepper
+}
+
+Simulation --> SimulationRuntime : delegates
+SimulationRuntime ..> SimulationSnapshot : publishes
+SimulationRuntime --> SceneGraph : applies queued changes
+SimulationRuntime --> PhysicsWorld : advances
+SceneGraph *-- "0..*" SceneNode
+SceneNode --> "0..*" SceneNode : children
+PhysicsWorld *-- "0..*" BodyState : owns physical state
+PhysicsWorld --> "0..*" ForceModel : evaluates
+PhysicsWorld --> OdeStepper : selects a compatible solver
+OdeStepper <|.. EulerStepper
+OdeStepper <|.. SemiImplicitEulerStepper
+OdeStepper <|.. Rk4Stepper
+
+note bottom of SceneNode
+  Stable IDs associate scene nodes with bodies.
+end note
+note bottom of SemiImplicitEulerStepper
+  Requires a compatible mechanical system.
+end note
+@enduml

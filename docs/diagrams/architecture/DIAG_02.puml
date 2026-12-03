@@ -1,0 +1,53 @@
+@startuml
+!pragma layout smetana
+title DIAG_02 | Technical architecture of the 2D physics engine
+top to bottom direction
+skinparam componentStyle rectangle
+skinparam shadowing false
+skinparam backgroundColor white
+
+actor "Simulation user" as User
+actor "C++ developer" as Developer
+
+rectangle "Local execution · one process per run" {
+  component "Interactive application\nControls, inspector, plots" as GUI
+  component "Headless client\nExamples and numerical tests" as Client
+
+  package "C++20 engine library" {
+    component "Public C++ API" as API
+    component "Simulation core\nRuntime, Scene, Physics, Mathematics" as Engine
+    component "Visualization\nRead-only snapshot rendering" as Visual
+    component "Resources and Data" as Data
+    component "Platform services" as Platform
+    component "Core Utilities\nIDs, errors, logging, events" as Core
+  }
+}
+
+rectangle "Local OS and proposed libraries" {
+  component "SDL3\nWindow, input, rendering" as SDL
+  component "Dear ImGui / ImPlot\nControls / optional plots" as ImGui
+  folder "Local filesystem\nConfigurations and exported measurements" as Files
+}
+
+User --> GUI
+Developer --> Client
+GUI --> API : configure and control
+Client --> API : advance and inspect
+API --> Engine
+Engine --> Data : record measurements
+GUI --> Visual : supply snapshots
+GUI --> Platform
+GUI --> ImGui
+Visual --> Platform
+Data --> Platform
+Platform --> SDL : interactive backend
+Platform --> Files
+Engine --> Core
+Data --> Core
+Platform --> Core
+
+note right of Client
+  The headless entry point uses the same
+  simulation core and runs without a display.
+end note
+@enduml
