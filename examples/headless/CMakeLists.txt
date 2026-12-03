@@ -1,0 +1,2 @@
+add_executable(tesract_projectile projectile.cpp)
+target_link_libraries(tesract_projectile PRIVATE tesract)

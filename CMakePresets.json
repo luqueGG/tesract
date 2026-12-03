@@ -1,0 +1,50 @@
+{
+  "version": 3,
+  "configurePresets": [
+    {
+      "name": "headless",
+      "displayName": "Headless development",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/headless",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "gui",
+      "displayName": "Interactive GUI development",
+      "inherits": "headless",
+      "binaryDir": "${sourceDir}/build/gui",
+      "cacheVariables": {
+        "TESRACT_BUILD_GUI": true
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "headless",
+      "configurePreset": "headless"
+    },
+    {
+      "name": "gui",
+      "configurePreset": "gui"
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "headless",
+      "configurePreset": "headless",
+      "output": {
+        "outputOnFailure": true
+      },
+      "execution": {
+        "noTestsAction": "error"
+      }
+    },
+    {
+      "name": "gui",
+      "inherits": "headless",
+      "configurePreset": "gui"
+    }
+  ]
+}

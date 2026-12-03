@@ -68,7 +68,7 @@ flowchart TB
 | Physics | Physical bodies, forces, torques, motion, energy, momentum, collision detection and response. | FR-13–22 |
 | Scene Management | Hierarchical nodes, object identity, parent-child relationships and structural changes. | FR-23–25 |
 | Visualization | Rendering of shapes, vectors, trajectories and plots; camera movement and zoom. | FR-28–30, FR-32 |
-| Resources and Data | Resource lifetime, simulation configuration serialization, measurement recording and data export. | FR-25, FR-36–38 |
+| Resources and Data | Resource lifetime, document I/O, measurement recording and data export. | FR-25, FR-36–38 |
 | Core Utilities | Shared types, error reporting, logging, identifiers and event primitives. | FR-12, FR-39 |
 | Platform | Windowing, input, filesystem access, timing and optional thread/process management. | FR-27, FR-33–35 |
 
@@ -91,7 +91,7 @@ Numerical computations use double-precision floating point. Methods validate the
 
 Physics owns physical state, including body mass, position, velocity and force accumulation. Scene Management owns the node hierarchy and associates physical objects with stable identifiers. The runtime coordinates these systems without duplicating authoritative physical state.
 
-The baseline supports static and dynamic bodies, gravity, damping, springs, circle and axis-aligned bounding box collisions, and basic translational collision response. Friction, full rotational dynamics and extended contact handling are staged according to the drivers. Rotating a visual shape does not imply support for oriented-box collision detection.
+The baseline supports static and dynamic bodies, gravity, damping, springs, circle and axis-aligned bounding box collisions, and basic translational collision response. Contacts include a point, normal, penetration, and fixed-step enter, stay, and exit events ordered by body ID. The engine integrates angular motion under applied torque and supports Coulomb friction at discrete contacts, with rolling impulses for circles. AABB collision geometry stays axis-aligned.
 
 Numerical methods are applied to physical problems: ODE solvers advance body states, quadrature estimates accumulated quantities, root solvers locate bracketed events such as impact times, and splines reconstruct sampled trajectories. Continuous collision detection is not implied by the availability of root solvers.
 
@@ -112,7 +112,7 @@ Pausing stops simulation advancement without blocking GUI interaction. Reset res
 
 ### 3.4 Visualization and GUI
 
-The graphical application accesses simulation operations through the public API. Visualization consumes read-only snapshots supplied by the application and does not mutate physical state or depend directly on the physics module. Initial features include body rendering and controls for simulation execution and parameters. Plotting, trajectory overlays and camera controls follow their assigned priorities.
+The graphical application accesses simulation operations through the public API. Visualization consumes read-only snapshots supplied by the application and does not mutate physical state or depend directly on the physics module. Initial features include body rendering and controls for simulation execution and parameters. Measurements plot recorded energy, momentum, and timestep values using Dear ImGui. Camera controls and overlays render contact geometry, velocity, force, and a natural spline through recent samples of the first dynamic body.
 
 ### 3.5 Memory and concurrency
 
@@ -122,7 +122,7 @@ The MVP executes simulation updates on one owning thread. A future managed worke
 
 ## 4. Technology stack
 
-The following stack is proposed for the MVP. Exact dependency versions will be pinned after compatibility testing; the libraries have not yet been integrated or benchmarked.
+The following stack is proposed for the MVP. The interactive build pins SDL3 and Dear ImGui to the versions listed below. The headless build uses the standard library and a private JSON dependency for scene files.
 
 | Technology | Purpose | Adoption |
 |---|---|---|
@@ -131,10 +131,10 @@ The following stack is proposed for the MVP. Exact dependency versions will be p
 | CMake / CMake Presets | Build configuration and module dependency enforcement | Baseline |
 | Ninja | Build execution | Recommended |
 | GCC or Clang | Linux compilation; Windows toolchain to be validated | Recommended |
-| SDL3 | Platform abstraction, windowing, input and 2D rendering | Proposed GUI backend |
-| Dear ImGui | Simulation controls and property inspection | Proposed GUI dependency |
-| ImPlot | Plotting numerical and physical measurements | Secondary |
-| nlohmann/json | Simulation configuration and JSON serialization | Secondary |
+| SDL3 3.4.22 | Platform abstraction, windowing, input and 2D rendering | GUI backend |
+| Dear ImGui 1.92.5 | Simulation controls and property inspection | GUI dependency |
+| Dear ImGui plots | Recorded energy, momentum, and numerical timesteps | GUI |
+| nlohmann/json 3.12.0 | Versioned scene configuration | Private API dependency |
 | Standard C++ streams | CSV export | Secondary |
 | spdlog | Diagnostics and logging behind a core interface | Optional; simple logger sufficient initially |
 | Catch2 / CTest | Unit, integration and numerical regression tests | Proposed |
@@ -143,7 +143,9 @@ The following stack is proposed for the MVP. Exact dependency versions will be p
 | Git | Version control | Baseline |
 | Markdown / Mermaid / PlantUML | Architecture documentation and diagrams | Baseline |
 
-The numerical and physical algorithms are implemented within the project rather than delegated to a general-purpose physics engine. SDL3, Dear ImGui and other dependencies are implementation details and must not leak into the headless API. ImPlot and Dear ImGui versions must be selected for mutual compatibility. Linux is the proposed first development target; Windows portability remains a secondary validation target.
+The public API maps the versioned scene format to the runtime's validated configuration. Resources and Data delegates filesystem operations to Platform. [Scene file format](../data-model.md)
+
+The numerical and physical algorithms are implemented within the project rather than delegated to a general-purpose physics engine. SDL3, Dear ImGui and other dependencies are implementation details and must not leak into the headless API. Linux is the proposed first development target; Windows portability remains a secondary validation target.
 
 ## 5. Proposed repository structure
 
@@ -196,7 +198,7 @@ CMake should define internal module targets and aggregate them into the engine l
 | Natural cubic spline | Validate knot interpolation and derivative continuity. |
 | Repeated headless simulations | Validate reproducibility and GUI independence. |
 
-Acceptance thresholds and performance conditions are specified in [Architectural Drivers](drivers.md), QA-01–QA-11. These are targets, not measured results.
+Acceptance thresholds and performance conditions are defined by QA-01–QA-11. The validation report records the measured results for the reference environment. [Architectural Drivers](drivers.md) · [MVP validation](../validation.md)
 
 ## 7. MVP scope and evolution
 
