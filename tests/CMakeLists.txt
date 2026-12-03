@@ -5,3 +5,7 @@ add_test(NAME core COMMAND tesract_core_tests)
 add_executable(tesract_linear_algebra_tests mathematics/linear_algebra.cpp)
 target_link_libraries(tesract_linear_algebra_tests PRIVATE tesract_mathematics)
 add_test(NAME mathematics.linear_algebra COMMAND tesract_linear_algebra_tests)
+
+add_executable(tesract_quadrature_tests mathematics/quadrature.cpp)
+target_link_libraries(tesract_quadrature_tests PRIVATE tesract_mathematics)
+add_test(NAME mathematics.quadrature COMMAND tesract_quadrature_tests)
