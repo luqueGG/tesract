@@ -22,6 +22,8 @@ struct Snapshot {
     resources::Measurement measurement;
     std::vector<scene::SceneNode> nodes;
     std::vector<BodySample> bodies;
+    std::vector<physics::Contact> contacts;
+    std::vector<physics::CollisionEvent> collision_events;
 };
 
 using SnapshotPtr = std::shared_ptr<const Snapshot>;

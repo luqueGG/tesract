@@ -1,6 +1,7 @@
 #pragma once
 
 #include <tesract/core/error.hpp>
+#include <tesract/core/event.hpp>
 #include <tesract/core/id.hpp>
 #include <tesract/mathematics/linear_algebra.hpp>
 #include <tesract/mathematics/ode.hpp>
@@ -55,6 +56,23 @@ struct Observables {
     double elastic_energy = 0.0;
 };
 
+struct Contact {
+    core::BodyId first;
+    core::BodyId second;
+    Vec2 point;
+    Vec2 normal;
+    double penetration;
+};
+
+enum class CollisionPhase { enter, stay, exit };
+
+struct Collision {
+    CollisionPhase phase;
+    Contact contact;
+};
+
+using CollisionEvent = core::Event<Collision>;
+
 class PhysicsWorld {
 public:
     [[nodiscard]] core::Status add_body(Body body);
@@ -67,12 +85,16 @@ public:
     [[nodiscard]] core::Result<std::vector<Vec2>> accelerations() const;
     [[nodiscard]] core::Result<Observables> observables() const;
     [[nodiscard]] core::Status integrate(mathematics::OdeStepper stepper, double time, double dt);
-    [[nodiscard]] core::Status resolve_collisions();
+    [[nodiscard]] core::Status resolve_collisions(double time = 0.0);
+    [[nodiscard]] std::span<const Contact> contacts() const noexcept { return contacts_; }
+    [[nodiscard]] std::span<const CollisionEvent> collision_events() const noexcept { return collision_events_; }
 
 private:
     [[nodiscard]] std::vector<Vec2> evaluate_accelerations(std::span<const Body> bodies) const;
     std::vector<Body> bodies_;
     ForceSettings forces_;
+    std::vector<Contact> contacts_;
+    std::vector<CollisionEvent> collision_events_;
 };
 
 } // namespace tesract::physics

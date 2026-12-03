@@ -219,11 +219,11 @@ core::Status SimulationRuntime::advance()
     if (failed(status)) {
         return report(std::move(status));
     }
-    status = staged.physics.resolve_collisions();
+    const double next_time = time_ + timestep_;
+    status = staged.physics.resolve_collisions(next_time);
     if (failed(status)) {
         return report(std::move(status));
     }
-    const double next_time = time_ + timestep_;
     auto captured = capture(staged, next_time);
     if (const auto* error = std::get_if<Error>(&captured)) {
         return report(*error);
@@ -254,6 +254,10 @@ core::Result<SnapshotPtr> SimulationRuntime::capture(const State& state, double 
         values.gravitational_energy, values.elastic_energy};
     const auto nodes = state.scene.nodes();
     snapshot->nodes.assign(nodes.begin(), nodes.end());
+    const auto contacts = state.physics.contacts();
+    snapshot->contacts.assign(contacts.begin(), contacts.end());
+    const auto events = state.physics.collision_events();
+    snapshot->collision_events.assign(events.begin(), events.end());
 
     const auto bodies = state.physics.bodies();
     snapshot->bodies.reserve(bodies.size());
