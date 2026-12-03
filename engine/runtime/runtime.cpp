@@ -92,7 +92,9 @@ core::Status SimulationRuntime::initialize(const Config& config)
         return report(std::move(forces));
     }
 
+    baseline_ = staged;
     state_ = std::move(staged);
+    playback_ = Playback::ready;
     stepper_ = stepper;
     timestep_ = config.timestep;
     time_ = 0.0;
@@ -107,6 +109,8 @@ core::Status SimulationRuntime::shutdown()
     }
     pending_.clear();
     state_.reset();
+    baseline_.reset();
+    playback_ = Playback::ready;
     stepper_ = nullptr;
     timestep_ = 0.0;
     time_ = 0.0;
@@ -135,9 +139,62 @@ core::Status SimulationRuntime::apply_pending(State& state)
     return std::monostate{};
 }
 
+core::Status SimulationRuntime::transition(Playback from, Playback to)
+{
+    if (!on_owner() || !state_ || playback_ != from) {
+        return Error{ErrorCode::invalid_argument, "Simulation control is unavailable in the current state"};
+    }
+    playback_ = to;
+    return std::monostate{};
+}
+
+core::Status SimulationRuntime::start()
+{
+    return transition(Playback::ready, Playback::running);
+}
+
+core::Status SimulationRuntime::pause()
+{
+    return transition(Playback::running, Playback::paused);
+}
+
+core::Status SimulationRuntime::resume()
+{
+    return transition(Playback::paused, Playback::running);
+}
+
+core::Status SimulationRuntime::reset()
+{
+    if (!on_owner() || !baseline_) {
+        return Error{ErrorCode::invalid_argument, "Reset requires an initialized simulation on its owner thread"};
+    }
+    auto restored = *baseline_;
+    state_ = std::move(restored);
+    pending_.clear();
+    time_ = 0.0;
+    playback_ = Playback::ready;
+    return std::monostate{};
+}
+
 core::Status SimulationRuntime::advance_step()
 {
-    if (!on_owner() || !state_) {
+    if (!on_owner() || playback_ != Playback::running) {
+        return Error{ErrorCode::invalid_argument, "Start or resume before advancing a running simulation"};
+    }
+    return advance();
+}
+
+core::Status SimulationRuntime::single_step()
+{
+    if (!on_owner() || playback_ == Playback::running) {
+        return Error{ErrorCode::invalid_argument, "Pause before requesting a single step"};
+    }
+    return advance();
+}
+
+core::Status SimulationRuntime::advance()
+{
+    if (!state_) {
         return Error{ErrorCode::invalid_argument, "Advance on the initialized simulation owner thread"};
     }
     auto staged = *state_;

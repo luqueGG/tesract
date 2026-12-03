@@ -13,7 +13,7 @@ int main()
     using tesract::physics::Vec2;
 
     SimulationRuntime runtime;
-    check(std::holds_alternative<Error>(runtime.advance_step()), "Initialize before advancing");
+    check(std::holds_alternative<Error>(runtime.single_step()), "Initialize before advancing");
     Config config;
     config.forces.gravity = {};
     check(std::holds_alternative<std::monostate>(runtime.initialize(config)), "Initialize services");
@@ -22,7 +22,7 @@ int main()
         "Queue an object");
     check(runtime.scene_graph().nodes().empty() && runtime.physics_world().bodies().empty(),
         "The edit stays pending until a step boundary");
-    check(std::holds_alternative<std::monostate>(runtime.advance_step())
+    check(std::holds_alternative<std::monostate>(runtime.single_step())
             && runtime.scene_graph().find({1}) && runtime.physics_world().find_body({1}),
         "A boundary installs matching scene and physics state");
 
@@ -31,14 +31,14 @@ int main()
     check(std::holds_alternative<std::monostate>(runtime.queue_change(UpdateObject{changed}))
             && std::holds_alternative<std::monostate>(runtime.queue_change(RemoveObject{{2}})),
         "Queue a valid update followed by an invalid removal");
-    check(std::holds_alternative<Error>(runtime.advance_step())
+    check(std::holds_alternative<Error>(runtime.single_step())
             && runtime.physics_world().find_body({1})->position == Vec2{},
         "A failed edit discards the whole batch");
     check(std::holds_alternative<std::monostate>(runtime.queue_change(UpdateObject{changed}))
-            && std::holds_alternative<std::monostate>(runtime.advance_step())
+            && std::holds_alternative<std::monostate>(runtime.single_step())
             && runtime.physics_world().find_body({1})->position == Vec2{2, 0}, "An update reaches Physics");
     check(std::holds_alternative<std::monostate>(runtime.queue_change(RemoveObject{{1}}))
-            && std::holds_alternative<std::monostate>(runtime.advance_step())
+            && std::holds_alternative<std::monostate>(runtime.single_step())
             && runtime.scene_graph().nodes().empty() && runtime.physics_world().bodies().empty(),
         "Removal releases the scene object and body together");
     Config invalid = config;
@@ -60,11 +60,25 @@ int main()
     overflow.body->applied_acceleration.x = std::numeric_limits<double>::max();
     check(std::holds_alternative<std::monostate>(runtime.queue_change(UpdateObject{overflow})),
         "The candidate acceleration is finite before the step");
-    check(std::holds_alternative<Error>(runtime.advance_step()) && runtime.time() == 0.0
+    check(std::holds_alternative<Error>(runtime.single_step()) && runtime.time() == 0.0
             && runtime.physics_world().find_body({1})->applied_acceleration == Vec2{},
         "A failed step preserves the clock and last valid body state");
-    check(std::holds_alternative<std::monostate>(runtime.advance_step()) && runtime.time() == 4.0,
+    check(std::holds_alternative<std::monostate>(runtime.single_step()) && runtime.time() == 4.0,
         "A valid step can follow the rejected batch");
+    check(std::holds_alternative<std::monostate>(runtime.start())
+            && std::holds_alternative<std::monostate>(runtime.advance_step()) && runtime.time() == 8.0,
+        "Start enables running steps");
+    check(std::holds_alternative<std::monostate>(runtime.pause())
+            && std::holds_alternative<Error>(runtime.advance_step()) && runtime.time() == 8.0,
+        "Pause stops automatic advancement");
+    check(std::holds_alternative<std::monostate>(runtime.single_step()) && runtime.time() == 12.0
+            && runtime.playback() == Playback::paused, "Single step preserves pause");
+    check(std::holds_alternative<std::monostate>(runtime.resume())
+            && std::holds_alternative<std::monostate>(runtime.advance_step()) && runtime.time() == 16.0,
+        "Resume restores continuous stepping");
+    check(std::holds_alternative<std::monostate>(runtime.reset()) && runtime.time() == 0.0
+            && runtime.playback() == Playback::ready && runtime.physics_world().find_body({1})->position == Vec2{},
+        "Reset restores the original body state and clock");
     check(std::holds_alternative<std::monostate>(runtime.shutdown()) && !runtime.initialized(),
         "Shutdown releases services");
 }

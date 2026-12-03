@@ -11,7 +11,13 @@ public:
     [[nodiscard]] core::Status initialize(const Config& config);
     [[nodiscard]] core::Status shutdown();
     [[nodiscard]] core::Status queue_change(SceneChange change);
+    [[nodiscard]] core::Status start();
+    [[nodiscard]] core::Status pause();
+    [[nodiscard]] core::Status resume();
+    [[nodiscard]] core::Status reset();
     [[nodiscard]] core::Status advance_step();
+    [[nodiscard]] core::Status single_step();
+    [[nodiscard]] Playback playback() const noexcept { return playback_; }
 
     [[nodiscard]] double time() const noexcept { return time_; }
     [[nodiscard]] bool initialized() const noexcept { return state_.has_value(); }
@@ -28,14 +34,18 @@ private:
     [[nodiscard]] static core::Status apply(State& state, const UpdateObject& change);
     [[nodiscard]] static core::Status apply(State& state, const RemoveObject& change);
     [[nodiscard]] core::Status apply_pending(State& state);
+    [[nodiscard]] core::Status transition(Playback from, Playback to);
+    [[nodiscard]] core::Status advance();
     [[nodiscard]] bool on_owner() const noexcept { return owner_ == std::this_thread::get_id(); }
 
     const std::thread::id owner_ = std::this_thread::get_id();
+    std::optional<State> baseline_;
     std::optional<State> state_;
     std::vector<SceneChange> pending_;
     mathematics::OdeStepper stepper_ = nullptr;
     double timestep_ = 0.0;
     double time_ = 0.0;
+    Playback playback_ = Playback::ready;
 };
 
 } // namespace tesract::runtime

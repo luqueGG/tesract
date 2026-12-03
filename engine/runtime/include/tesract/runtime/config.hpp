@@ -15,6 +15,8 @@ struct UpdateObject { SceneObject object; };
 struct RemoveObject { core::NodeId id; };
 using SceneChange = std::variant<AddObject, UpdateObject, RemoveObject>;
 
+enum class Playback { ready, running, paused };
+
 struct Config {
     std::vector<SceneObject> objects{};
     physics::ForceSettings forces{};
