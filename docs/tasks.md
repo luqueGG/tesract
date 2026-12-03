@@ -11,7 +11,7 @@ Each task contains 2 to 6 activities. Check off an activity in its commit and in
 **Drivers** FR-12, FR-39, QA-11, C-05, C-07
 
 - [x] TASK-01.1 Configure the C++20 CMake project and presets with internal module targets and a headless build.
-- [ ] TASK-01.2 Add shared identifier and event types, error reporting, and the core logger.
+- [x] TASK-01.2 Add shared identifier and event types, error reporting, and the core logger.
 - [ ] TASK-01.3 Configure CTest and verify the initial build and tests in an environment without a display.
 
 ### TASK-02 · Linear algebra, quadrature, and root finding

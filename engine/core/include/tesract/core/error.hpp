@@ -1,0 +1,25 @@
+#pragma once
+
+#include <string>
+#include <variant>
+
+namespace tesract::core {
+
+enum class ErrorCode {
+    invalid_argument,
+    non_finite_input,
+    non_finite_result,
+    not_bracketed,
+    zero_derivative,
+    non_convergence,
+};
+
+struct Error {
+    ErrorCode code;
+    std::string message;
+};
+
+template <typename Value>
+using Result = std::variant<Value, Error>;
+
+} // namespace tesract::core
