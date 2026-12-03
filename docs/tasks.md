@@ -71,7 +71,7 @@ Each task contains 2 to 6 activities. Check off an activity in its commit and in
 - [x] TASK-07.1 Confirm approval for the proposed GUI dependencies, verify compatibility, and pin versions. Add windowing and input with configurable resolution to the Platform layer.
 - [x] TASK-07.2 Render bodies and shapes from read-only snapshots, independently of the simulation timestep.
 - [x] TASK-07.3 Add controls for simulation execution, physical parameters, numerical method selection, and applicable solver settings.
-- [ ] TASK-07.4 Verify the projectile preset workflow and control response against QA-09. Rerun the headless suite to check GUI independence.
+- [x] TASK-07.4 Verify the projectile preset workflow and control response against QA-09. Rerun the headless suite to check GUI independence.
 
 ## Secondary work
 

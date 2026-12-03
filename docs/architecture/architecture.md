@@ -196,7 +196,7 @@ CMake should define internal module targets and aggregate them into the engine l
 | Natural cubic spline | Validate knot interpolation and derivative continuity. |
 | Repeated headless simulations | Validate reproducibility and GUI independence. |
 
-Acceptance thresholds and performance conditions are specified in [Architectural Drivers](drivers.md), QA-01–QA-11. These are targets, not measured results.
+Acceptance thresholds and performance conditions are defined by QA-01–QA-11. The validation report records the measured results for the reference environment. [Architectural Drivers](drivers.md) · [MVP validation](../validation.md)
 
 ## 7. MVP scope and evolution
 

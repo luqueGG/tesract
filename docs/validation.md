@@ -22,3 +22,23 @@ cmake -S . -B build/release -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build/release --target tesract_step_benchmark
 ./build/release/tests/tesract_step_benchmark
 ```
+
+## QA-09 projectile controls
+
+The Linux SDL offscreen test sent mouse and keyboard input to the Dear ImGui controls at 1100 × 720. It entered a timestep of 0.02 s, applied the configuration, and verified that two 0.01 s render frames caused exactly one simulation step. Pause froze the snapshot while the GUI continued to render, and Reset restored the applied initial conditions.
+
+The times below measure from submitting the button release to presenting the updated frame in the Debug build on the machine listed above. All four were below the 100 ms target in this run.
+
+| Control | Response |
+|---|---:|
+| Apply settings | 25.828 ms |
+| Run | 25.657 ms |
+| Pause | 25.564 ms |
+| Reset | 25.550 ms |
+
+```sh
+cmake --preset gui
+cmake --build --preset gui
+ctest --preset gui -V -R gui.projectile_workflow
+ctest --preset headless
+```

@@ -53,6 +53,13 @@ public:
     UiContext& operator=(const UiContext&) = delete;
 };
 
+SDL_FRect item_bounds()
+{
+    const auto start = ImGui::GetItemRectMin();
+    const auto end = ImGui::GetItemRectMax();
+    return {start.x, start.y, end.x - start.x, end.y - start.y};
+}
+
 std::vector<visualization::Primitive> shapes(const runtime::Snapshot& snapshot)
 {
     using visualization::Shape;
@@ -129,7 +136,7 @@ public:
         }
     }
 
-    void playback_controls()
+    void playback_controls(ControlBounds* bounds)
     {
         const auto playback = simulation.playback();
         const auto label = playback == Playback::running ? "Pause" : playback == Playback::paused ? "Resume" : "Run";
@@ -141,10 +148,16 @@ public:
             }
             accumulated = 0.0;
         }
+        if (bounds) {
+            bounds->playback = item_bounds();
+        }
         ImGui::SameLine();
         if (ImGui::Button("Reset", {86, 0})) {
             report(simulation.reset());
             accumulated = 0.0;
+        }
+        if (bounds) {
+            bounds->reset = item_bounds();
         }
         ImGui::BeginDisabled(simulation.playback() == Playback::running);
         if (ImGui::Button("Single step", {178, 0})) {
@@ -153,7 +166,7 @@ public:
         ImGui::EndDisabled();
     }
 
-    void settings_controls()
+    void settings_controls(ControlBounds* bounds)
     {
         ImGui::SetNextItemWidth(145.0f);
         if (ImGui::BeginCombo("ODE solver", solver_label(draft.method))) {
@@ -166,6 +179,10 @@ public:
             ImGui::EndCombo();
         }
         input("Timestep (s)", draft.timestep, "%.4f");
+        if (bounds) {
+            bounds->timestep = item_bounds();
+            bounds->timestep.w = 115.0f;
+        }
         input("Mass (kg)", draft.mass);
         input("Radius (m)", draft.radius);
         input("Start x (m)", draft.position.x);
@@ -177,6 +194,9 @@ public:
 
         if (ImGui::Button("Apply settings")) {
             apply_settings();
+        }
+        if (bounds) {
+            bounds->apply = item_bounds();
         }
         ImGui::SameLine();
         if (ImGui::Button("Defaults")) {
@@ -227,7 +247,11 @@ bool Application::poll()
     return true;
 }
 
-void Application::frame(double elapsed_seconds)
+SnapshotPtr Application::snapshot() const noexcept { return impl_->simulation.snapshot(); }
+
+Playback Application::playback() const noexcept { return impl_->simulation.playback(); }
+
+void Application::frame(double elapsed_seconds, ControlBounds* controls)
 {
     impl_->tick(elapsed_seconds);
     auto& window = impl_->window;
@@ -243,7 +267,7 @@ void Application::frame(double elapsed_seconds)
     if (ImGui::Begin("Simulation", nullptr, flags)) {
         ImGui::TextUnformatted("Projectile motion");
         ImGui::Separator();
-        impl_->playback_controls();
+        impl_->playback_controls(controls);
 
         const auto snapshot = impl_->simulation.snapshot();
         const auto& projectile = snapshot->bodies.front();
@@ -253,7 +277,7 @@ void Application::frame(double elapsed_seconds)
 
         ImGui::Spacing();
         ImGui::SeparatorText("Initial conditions");
-        impl_->settings_controls();
+        impl_->settings_controls(controls);
         if (!impl_->message.empty()) {
             ImGui::PushStyleColor(ImGuiCol_Text, ImVec4{1.0f, 0.56f, 0.42f, 1.0f});
             ImGui::TextWrapped("%s", impl_->message.c_str());
