@@ -41,3 +41,6 @@ add_test(NAME runtime.fixed_step COMMAND tesract_runtime_tests)
 add_executable(tesract_headless_tests integration/headless.cpp)
 target_link_libraries(tesract_headless_tests PRIVATE tesract)
 add_test(NAME integration.headless COMMAND tesract_headless_tests)
+
+add_executable(tesract_step_benchmark integration/step_benchmark.cpp)
+target_link_libraries(tesract_step_benchmark PRIVATE tesract)

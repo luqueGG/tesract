@@ -61,7 +61,7 @@ Each task contains 2 to 6 activities. Check off an activity in its commit and in
 
 - [x] TASK-06.1 Expose configuration, simulation control, stepping, and snapshots through the public C++ API. Add a headless projectile example.
 - [x] TASK-06.2 Run numerical and physics regressions without a display and compare ten identical fixed-step runs against QA-07 and QA-11.
-- [ ] TASK-06.3 Run the reference scene of 100 dynamic circles or AABBs at 60 steps/s for 60 seconds in a release build. Record the reference machine and the p95 step time, excluding rendering, for comparison with QA-08.
+- [x] TASK-06.3 Run the reference scene of 100 dynamic circles or AABBs at 60 steps/s for 60 seconds in a release build. Record the reference machine and the p95 step time, excluding rendering, for comparison with QA-08.
 
 ### TASK-07 · Interactive application
 

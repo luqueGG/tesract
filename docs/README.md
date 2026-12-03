@@ -34,7 +34,7 @@ The implementation plan follows the approved diagrams and prioritizes headless n
 | QA-03 · RK4 projectile motion | With a 0.01 s timestep, constant gravity, and no drag or collisions, match the analytical position after 5 s within 1e-6 m. |
 | QA-04 · Natural cubic spline | On normalized test data, keep knot errors and jumps in the first and second derivatives within 1e-8. |
 
-[Full requirements and quality attribute scenarios](architecture/drivers.md)
+[Full requirements and quality attribute scenarios](architecture/drivers.md) · [Validation results](validation.md)
 
 ## Architectural Decisions
 
