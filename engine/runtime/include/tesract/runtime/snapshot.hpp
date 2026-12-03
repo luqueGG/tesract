@@ -17,6 +17,7 @@ struct BodySample {
     mathematics::Vec2 acceleration;
     double angle;
     double angular_velocity;
+    double mass;
 };
 
 struct Snapshot {

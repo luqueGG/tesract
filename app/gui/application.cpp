@@ -75,13 +75,28 @@ std::vector<visualization::Primitive> shapes(const runtime::Snapshot& snapshot)
     for (const auto& body : snapshot.bodies) {
         const bool dynamic = body.motion == physics::Motion::dynamic_body;
         if (const auto* circle = std::get_if<physics::Circle>(&body.shape)) {
-            result.push_back({Shape::circle, body.position, {circle->radius, circle->radius}, dynamic});
+            result.push_back({Shape::circle, body.position, {circle->radius, circle->radius}, dynamic, body.angle});
         } else {
             const auto& box = std::get<physics::Aabb>(body.shape);
             result.push_back({Shape::box, body.position, box.half_extents, dynamic});
         }
     }
     return result;
+}
+
+SDL_Rect scene_viewport(platform::Resolution size)
+{
+    const int sidebar = std::clamp(size.width / 3, 260, 360);
+    return {sidebar, 0, std::max(0, size.width - sidebar), size.height};
+}
+
+mathematics::Vec2 display_vector(mathematics::Vec2 value, double scale)
+{
+    const double size = std::max(std::abs(value.x), std::abs(value.y));
+    constexpr double maximum = 35.0;
+    return size > 0.0 && scale > maximum / size
+        ? mathematics::Vec2{value.x / size * maximum, value.y / size * maximum}
+        : value * scale;
 }
 
 } // namespace
@@ -95,6 +110,7 @@ public:
         if (const auto* error = std::get_if<core::Error>(&status)) {
             throw std::runtime_error(error->message);
         }
+        record_position();
         if (!hidden) {
             SDL_SetRenderVSync(window.renderer(), 1);
         }
@@ -137,6 +153,7 @@ public:
         draft_duration = config.duration.value_or(0.0);
         draft_scale = config.time_scale;
         applied = std::move(config);
+        restart_trajectory();
         return true;
     }
 
@@ -191,6 +208,7 @@ public:
                 accumulated = 0;
                 return;
             }
+            record_position();
             accumulated -= timestep;
         }
     }
@@ -212,7 +230,11 @@ public:
         }
         ImGui::SameLine();
         if (ImGui::Button("Reset", {86, 0})) {
-            report(simulation.reset());
+            const auto status = simulation.reset();
+            report(status);
+            if (std::holds_alternative<std::monostate>(status)) {
+                restart_trajectory();
+            }
             accumulated = 0.0;
         }
         if (bounds) {
@@ -220,7 +242,11 @@ public:
         }
         ImGui::BeginDisabled(simulation.playback() == Playback::running);
         if (ImGui::Button("Single step", {178, 0})) {
-            report(simulation.single_step());
+            const auto status = simulation.single_step();
+            report(status);
+            if (std::holds_alternative<std::monostate>(status)) {
+                record_position();
+            }
         }
         ImGui::EndDisabled();
     }
@@ -272,6 +298,97 @@ public:
         }
     }
 
+    void camera_event(const SDL_Event& event)
+    {
+        if (event.type != SDL_EVENT_MOUSE_WHEEL && event.type != SDL_EVENT_MOUSE_MOTION) {
+            return;
+        }
+        const auto viewport = scene_viewport(window.output_resolution());
+        if (event.type == SDL_EVENT_MOUSE_MOTION && (event.motion.state & SDL_BUTTON_RMASK)
+            && event.motion.x >= static_cast<float>(viewport.x)) {
+            camera.pan(viewport, {event.motion.xrel, event.motion.yrel});
+        } else if (event.type == SDL_EVENT_MOUSE_WHEEL && event.wheel.mouse_x >= static_cast<float>(viewport.x)) {
+            const double direction = event.wheel.direction == SDL_MOUSEWHEEL_FLIPPED ? -1.0 : 1.0;
+            camera.zoom_at(viewport, {event.wheel.mouse_x, event.wheel.mouse_y},
+                std::pow(1.15, direction * event.wheel.y));
+        }
+    }
+
+    void view_controls()
+    {
+        if (!ImGui::CollapsingHeader("View")) {
+            return;
+        }
+        ImGui::TextUnformatted("Right drag to pan, wheel to zoom");
+        ImGui::Checkbox("Trajectory", &show_trajectory);
+        ImGui::Checkbox("Velocity vectors", &show_velocity);
+        ImGui::Checkbox("Force vectors", &show_force);
+        ImGui::Checkbox("Collision boundaries and normals", &show_contacts);
+        if (ImGui::Button("Reset camera")) {
+            camera = {};
+        }
+    }
+
+    void draw_view(SDL_Rect viewport, const runtime::Snapshot& snapshot) const
+    {
+        std::vector<visualization::Arrow> arrows;
+        for (const auto& body : snapshot.bodies) {
+            if (body.motion != physics::Motion::dynamic_body) {
+                continue;
+            }
+            if (show_velocity) {
+                arrows.push_back({body.position, display_vector(body.velocity, 0.5), {110, 187, 255, 255}});
+            }
+            if (show_force) {
+                arrows.push_back({body.position, display_vector(body.acceleration, body.mass * 0.25), {255, 179, 98, 255}});
+            }
+        }
+        if (show_contacts) {
+            for (const auto& contact : snapshot.contacts) {
+                arrows.push_back({contact.point, contact.normal * 4.0, {249, 111, 157, 255}});
+            }
+        }
+        std::vector<mathematics::Vec2> trail;
+        if (show_trajectory) {
+            auto smooth = visualization::smooth_trajectory(trajectory);
+            if (auto* points = std::get_if<std::vector<mathematics::Vec2>>(&smooth)) {
+                trail = std::move(*points);
+            } else {
+                for (const auto& sample : trajectory) {
+                    trail.push_back(sample.position);
+                }
+            }
+        }
+        visualization::draw_scene(window, viewport, shapes(snapshot), camera, {trail, arrows, show_contacts});
+    }
+
+    void restart_trajectory()
+    {
+        trajectory.clear();
+        trajectory_body = {};
+        record_position();
+    }
+
+    void record_position()
+    {
+        constexpr std::size_t max_samples = 240;
+        const auto snapshot = simulation.snapshot();
+        const auto body = std::ranges::find(snapshot->bodies, physics::Motion::dynamic_body, &runtime::BodySample::motion);
+        if (body == snapshot->bodies.end()) {
+            trajectory.clear();
+            trajectory_body = {};
+            return;
+        }
+        if (body->id != trajectory_body) {
+            trajectory.clear();
+            trajectory_body = body->id;
+        }
+        if (trajectory.size() == max_samples) {
+            trajectory.erase(trajectory.begin());
+        }
+        trajectory.push_back({snapshot->measurement.time, body->position});
+    }
+
     static const char* solver_label(mathematics::OdeMethod method)
     {
         switch (method) {
@@ -300,6 +417,13 @@ public:
     double draft_scale = 1.0;
     double accumulated = 0.0;
     std::string message;
+    visualization::Camera camera;
+    bool show_trajectory = true;
+    bool show_force = false;
+    bool show_velocity = false;
+    bool show_contacts = false;
+    core::BodyId trajectory_body;
+    std::vector<visualization::TrajectorySample> trajectory;
 };
 
 Application::Application(platform::Resolution resolution, bool hidden)
@@ -312,6 +436,7 @@ bool Application::poll()
     SDL_Event event{};
     while (impl_->window.poll(event)) {
         ImGui_ImplSDL3_ProcessEvent(&event);
+        impl_->camera_event(event);
         if (impl_->window.closing(event)) {
             return false;
         }
@@ -328,7 +453,8 @@ void Application::frame(double elapsed_seconds, ControlBounds* controls)
     impl_->tick(elapsed_seconds);
     auto& window = impl_->window;
     const auto size = window.output_resolution();
-    const int panel_width = std::clamp(size.width / 3, 260, 360);
+    const auto viewport = scene_viewport(size);
+    const int panel_width = viewport.x;
 
     ImGui_ImplSDLRenderer3_NewFrame();
     ImGui_ImplSDL3_NewFrame();
@@ -356,6 +482,7 @@ void Application::frame(double elapsed_seconds, ControlBounds* controls)
         ImGui::SeparatorText("Projectile preset");
         impl_->settings_controls(controls);
         impl_->file_controls();
+        impl_->view_controls();
         if (!impl_->notice.empty()) {
             ImGui::TextWrapped("%s", impl_->notice.c_str());
         }
@@ -371,7 +498,7 @@ void Application::frame(double elapsed_seconds, ControlBounds* controls)
     const auto snapshot = impl_->simulation.snapshot();
     SDL_SetRenderDrawColor(window.renderer(), 12, 22, 32, 255);
     SDL_RenderClear(window.renderer());
-    visualization::draw_scene(window, {panel_width, 0, size.width - panel_width, size.height}, shapes(*snapshot));
+    impl_->draw_view(viewport, *snapshot);
     ImGui_ImplSDLRenderer3_RenderDrawData(ImGui::GetDrawData(), window.renderer());
     window.present();
 }

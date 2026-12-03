@@ -1,3 +1,3 @@
-add_library(tesract_visualization STATIC scene_view.cpp)
+add_library(tesract_visualization STATIC scene_view.cpp trajectory.cpp)
 target_include_directories(tesract_visualization PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
 target_link_libraries(tesract_visualization PUBLIC tesract_platform tesract_mathematics)

@@ -292,7 +292,7 @@ core::Result<SnapshotPtr> SimulationRuntime::capture(const State& state, double 
     for (std::size_t i = 0; i < bodies.size(); ++i) {
         const auto& body = bodies[i];
         snapshot->bodies.push_back({body.id, body.motion, body.shape,
-            body.position, body.velocity, vectors[i], body.angle, body.angular_velocity});
+            body.position, body.velocity, vectors[i], body.angle, body.angular_velocity, body.mass});
     }
     return SnapshotPtr{std::move(snapshot)};
 }
