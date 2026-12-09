@@ -103,6 +103,11 @@ Each task contains 2 to 6 activities. Check off an activity in its commit and in
 - [x] TASK-10.3 Plot recorded physical and numerical variables over time.
 - [x] TASK-10.4 Run the baseline headless tests on supported Linux and Windows toolchains and record results against QA-10.
 
+### TASK-11 · Continuous collision detection study
+
+- [x] TASK-11.1 Implement bracketed Illinois and continuous sweep queries for circles and static AABBs.
+- [ ] TASK-11.2 Integrate the four detector modes with simulation, scene I/O and impact visualization. Verify behavior and add the reproducible experiment.
+
 ## Deferred work
 
 FR-33–FR-35 cover managed background tasks, independent simulation processes, cooperative cancellation, and safe resource release. These remain deferred under the [MVP scope](architecture/architecture.md#7-mvp-scope-and-evolution).

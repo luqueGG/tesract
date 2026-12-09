@@ -28,6 +28,10 @@ struct NewtonOptions {
 [[nodiscard]] core::Result<Root> bisection(const ScalarFunction& function,
     double lower, double upper, BisectionOptions options = {});
 
+// Uses a sign-changing bracket and downweights a repeatedly retained endpoint.
+[[nodiscard]] core::Result<Root> illinois(const ScalarFunction& function,
+    double lower, double upper, BisectionOptions options = {});
+
 // Accepts an iterate when the absolute residual is at most residual_tolerance.
 // Exceptions from the supplied functions propagate to the caller.
 [[nodiscard]] core::Result<Root> newton_raphson(const ScalarFunction& function,
