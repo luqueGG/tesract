@@ -243,3 +243,147 @@ core::Status PhysicsWorld::resolve_collisions(double time)
 }
 
 } // namespace tesract::physics
+
+namespace tesract::physics {
+namespace {
+
+using core::Error;
+using core::ErrorCode;
+
+Vec2 moving_velocity(const Body& body)
+{
+    return body.motion == Motion::dynamic_body ? body.velocity : Vec2{};
+}
+
+core::Result<std::optional<SweepHit>> sweep(const Body& first, const Body& second,
+    double duration, CollisionMode mode)
+{
+    const Vec2 offset = second.position - first.position;
+    const Vec2 travel = (moving_velocity(second) - moving_velocity(first)) * duration;
+    const auto* circle_first = std::get_if<Circle>(&first.shape);
+    if (const auto* circle_second = std::get_if<Circle>(&second.shape)) {
+        if (circle_first) {
+            return sweep_circle(offset, travel, circle_first->radius + circle_second->radius, mode);
+        }
+        return sweep_box(offset, travel, circle_second->radius, std::get<Aabb>(first.shape).half_extents, mode);
+    }
+    auto result = sweep_box(offset * -1.0, travel * -1.0, circle_first->radius,
+        std::get<Aabb>(second.shape).half_extents, mode);
+    if (auto* hit = std::get_if<std::optional<SweepHit>>(&result); hit && *hit) {
+        (*hit)->normal = (*hit)->normal * -1.0;
+    }
+    return result;
+}
+
+Contact impact_contact(const Body& first, const Body& second, Vec2 normal)
+{
+    const auto depth = std::visit([&](auto a, auto b) {
+        const auto geometry = contact(second.position - first.position, a, b);
+        return geometry ? geometry->depth : 0.0;
+    }, first.shape, second.shape);
+    Vec2 point;
+    if (const auto* circle = std::get_if<Circle>(&first.shape)) {
+        point = first.position + normal * circle->radius;
+    } else {
+        point = second.position - normal * std::get<Circle>(second.shape).radius;
+    }
+    if (first.id.value < second.id.value) {
+        return {first.id, second.id, point, normal, depth};
+    }
+    return {second.id, first.id, point, normal * -1.0, depth};
+}
+
+struct Candidate {
+    std::size_t first, second;
+    SweepHit hit;
+};
+
+} // namespace
+
+core::Status PhysicsWorld::validate_collision_mode(CollisionMode mode) const
+{
+    if (mode == CollisionMode::discrete) return std::monostate{};
+    if (mode != CollisionMode::closed_form && mode != CollisionMode::bisection
+        && mode != CollisionMode::illinois) {
+        return Error{ErrorCode::invalid_argument, "Unknown collision mode"};
+    }
+    if (forces_.gravity != Vec2{} || forces_.damping != 0.0 || !forces_.springs.empty()) {
+        return Error{ErrorCode::invalid_argument, "Continuous collisions require force-free translation"};
+    }
+    for (const auto& body : bodies_) {
+        if (body.motion == Motion::static_body && body.velocity != Vec2{}) {
+            return Error{ErrorCode::invalid_argument, "Continuous collisions require stationary static bodies"};
+        }
+        if (body.motion == Motion::dynamic_body && (!std::holds_alternative<Circle>(body.shape)
+                || body.applied_acceleration != Vec2{} || body.applied_force != Vec2{})) {
+            return Error{ErrorCode::invalid_argument, "Continuous collisions require unaccelerated dynamic circles"};
+        }
+    }
+    return std::monostate{};
+}
+
+core::Status PhysicsWorld::advance_continuous(mathematics::OdeStepper stepper, double time,
+    double dt, double next_time, CollisionMode mode)
+{
+    if (mode == CollisionMode::discrete || !stepper || !std::isfinite(time) || !std::isfinite(next_time)
+        || next_time <= time || !std::isfinite(dt) || dt <= 0.0) {
+        return Error{ErrorCode::invalid_argument, "Continuous collisions require a finite advancing step"};
+    }
+    if (auto status = validate_collision_mode(mode); std::holds_alternative<Error>(status)) {
+        return status;
+    }
+    auto staged = *this;
+    staged.impacts_.clear();
+    double elapsed = 0.0;
+    constexpr std::size_t max_impacts = 64;
+    // Ignore a duplicate contact at the same numerical instant after applying its response.
+    constexpr double same_time_fraction = 4e-12;
+    while (elapsed < dt) {
+        const double remaining = dt - elapsed;
+        std::optional<Candidate> earliest;
+        for (std::size_t i = 0; i < staged.bodies_.size(); ++i) {
+            const auto& first = staged.bodies_[i];
+            for (std::size_t j = i + 1; j < staged.bodies_.size(); ++j) {
+                const auto& second = staged.bodies_[j];
+                if (first.motion == Motion::static_body && second.motion == Motion::static_body) continue;
+                auto query = sweep(first, second, remaining, mode);
+                if (const auto* error = std::get_if<Error>(&query)) return *error;
+                const auto& hit = std::get<std::optional<SweepHit>>(query);
+                if (!hit || (earliest && hit->fraction >= earliest->hit.fraction)) continue;
+                const double impact_time = time + (elapsed + remaining * hit->fraction);
+                if (std::ranges::any_of(staged.impacts_, [&](const ImpactEvent& previous) {
+                    const auto& pair = previous.payload;
+                    const bool same_pair = (pair.first == first.id && pair.second == second.id)
+                        || (pair.first == second.id && pair.second == first.id);
+                    return same_pair && std::abs(impact_time - previous.simulation_time) <= same_time_fraction * dt;
+                })) continue;
+                earliest = Candidate{i, j, *hit};
+            }
+        }
+        const double advance = earliest ? remaining * earliest->hit.fraction : remaining;
+        if (advance > 0.0 && time + elapsed + advance > time + elapsed) {
+            auto status = staged.integrate(stepper, time + elapsed, advance);
+            if (std::holds_alternative<Error>(status)) return status;
+        }
+        elapsed = advance == remaining ? dt : elapsed + advance;
+        if (!earliest) break;
+        if (staged.impacts_.size() == max_impacts) {
+            return Error{ErrorCode::non_convergence, "Continuous collision step exceeded its impact limit"};
+        }
+        auto& first = staged.bodies_[earliest->first];
+        auto& second = staged.bodies_[earliest->second];
+        const auto normal = earliest->hit.normal;
+        const auto geometry = impact_contact(first, second, normal);
+        if (!finite(geometry.point) || !resolve(first, second, {normal, geometry.penetration, geometry.point})) {
+            return Error{ErrorCode::non_finite_result, "Continuous collision response overflowed"};
+        }
+        staged.impacts_.push_back({std::min(time + elapsed, next_time), geometry});
+    }
+    if (auto status = staged.resolve_collisions(next_time); std::holds_alternative<Error>(status)) {
+        return status;
+    }
+    *this = std::move(staged);
+    return std::monostate{};
+}
+
+} // namespace tesract::physics

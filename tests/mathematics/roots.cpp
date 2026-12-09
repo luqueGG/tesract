@@ -57,6 +57,15 @@ int main()
     check_error(bisection(quadratic, 1.0, 2.0, {1e-12, 1}), ErrorCode::non_convergence,
         "Bisection reports iteration-limit exhaustion");
 
+    const auto interpolated = illinois([](double x) { return std::pow(x, 10) - 1; }, 0.0, 2.0, {1e-12, 100});
+    root = std::get_if<Root>(&interpolated);
+    check(root && std::abs(root->value - 1.0) <= 1e-12,
+        "Illinois converges even when ordinary false position keeps an endpoint");
+    check_error(illinois(quadratic, 2.0, 3.0), ErrorCode::not_bracketed,
+        "Illinois rejects a non-bracketing interval");
+    check_error(illinois(quadratic, 1.0, 2.0, {1e-12, 1}), ErrorCode::non_convergence,
+        "Illinois reports iteration-limit exhaustion");
+
     const auto newton = newton_raphson(quadratic, derivative, 1.0, {1e-12, 100});
     root = std::get_if<Root>(&newton);
     check(root != nullptr && std::abs(root->value - expected) <= 1e-12

@@ -77,3 +77,10 @@ if(TESRACT_BUILD_GUI AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
     set_tests_properties(gui.platform gui.visualization gui.projectile_workflow PROPERTIES
         ENVIRONMENT "SDL_VIDEODRIVER=offscreen" TIMEOUT 20)
 endif()
+
+add_executable(tesract_ccd_tests integration/ccd.cpp)
+target_link_libraries(tesract_ccd_tests PRIVATE tesract)
+add_test(NAME integration.continuous_collisions COMMAND tesract_ccd_tests)
+
+add_executable(tesract_ccd_benchmark integration/ccd_benchmark.cpp)
+target_link_libraries(tesract_ccd_benchmark PRIVATE tesract)

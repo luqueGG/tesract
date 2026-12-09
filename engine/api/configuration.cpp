@@ -15,12 +15,36 @@ namespace {
 using Json = nlohmann::json;
 using mathematics::OdeMethod;
 using mathematics::Vec2;
+using physics::CollisionMode;
 
 constexpr std::array methods{
     std::pair{"explicit_euler", OdeMethod::explicit_euler},
     std::pair{"semi_implicit_euler", OdeMethod::semi_implicit_euler},
     std::pair{"rk4", OdeMethod::rk4},
 };
+
+constexpr std::array collision_modes{
+    std::pair{"discrete", CollisionMode::discrete},
+    std::pair{"closed_form", CollisionMode::closed_form},
+    std::pair{"bisection", CollisionMode::bisection},
+    std::pair{"illinois", CollisionMode::illinois},
+};
+
+const char* write_collision_mode(CollisionMode mode)
+{
+    for (const auto& [name, value] : collision_modes) {
+        if (mode == value) return name;
+    }
+    throw std::invalid_argument("Unknown collision mode");
+}
+
+CollisionMode read_collision_mode(const Json& json)
+{
+    for (const auto& [name, value] : collision_modes) {
+        if (json == name) return value;
+    }
+    throw std::invalid_argument("Unknown collision mode");
+}
 
 const char* write_method(OdeMethod method)
 {
@@ -155,6 +179,7 @@ Json encode(const SimulationConfig& config)
             {"stiffness", spring.stiffness}, {"rest_length", spring.rest_length}});
     }
     return {{"version", 1}, {"timestep", config.timestep}, {"solver", write_method(config.method)},
+        {"collision_mode", write_collision_mode(config.collision_mode)},
         {"duration", config.duration ? Json(*config.duration) : Json(nullptr)}, {"time_scale", config.time_scale},
         {"forces", {{"gravity", write_vec(config.forces.gravity)}, {"damping", config.forces.damping},
             {"springs", springs}}}, {"objects", objects}};
@@ -168,6 +193,9 @@ SimulationConfig decode(const Json& json)
     SimulationConfig config;
     config.timestep = number(json.at("timestep"));
     config.method = read_method(json.at("solver"));
+    if (const auto mode = json.find("collision_mode"); mode != json.end()) {
+        config.collision_mode = read_collision_mode(*mode);
+    }
     if (const auto duration = json.find("duration"); duration != json.end() && !duration->is_null()) {
         config.duration = number(*duration);
     }

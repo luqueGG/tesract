@@ -51,3 +51,13 @@ The same source revision (`73655b4`) built in Release with the GUI disabled on b
 |---|---|---:|
 | Ubuntu 24.04 x64 | GCC 13.3.0 | 15 of 15 |
 | Windows Server 2022 x64 | MSVC 19.44.35230.0 | 15 of 15 |
+
+## Continuous collision experiment
+
+Run the CCD benchmark in Release with the GUI disabled. It generates deterministic wall and moving-circle scenarios for the discrete baseline, closed form, bisection, and Illinois. The output directory receives first-impact observations, timing samples, and example JSON scenes for the desktop application.
+
+```sh
+cmake -S . -B build/ccd-release -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build/ccd-release --target tesract_ccd_benchmark
+./build/ccd-release/tests/tesract_ccd_benchmark build/ccd-results
+```
