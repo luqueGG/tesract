@@ -106,7 +106,7 @@ Each task contains 2 to 6 activities. Check off an activity in its commit and in
 ### TASK-11 · Continuous collision detection study
 
 - [x] TASK-11.1 Implement bracketed Illinois and continuous sweep queries for circles and static AABBs.
-- [ ] TASK-11.2 Integrate the four detector modes with simulation, scene I/O and impact visualization. Verify behavior and add the reproducible experiment.
+- [x] TASK-11.2 Integrate the four detector modes with simulation, scene I/O and impact visualization. Verify behavior and add the reproducible experiment.
 
 ## Deferred work
 

@@ -2,6 +2,7 @@
 
 #include <tesract/core/error.hpp>
 #include <tesract/core/event.hpp>
+#include <tesract/physics/sweep.hpp>
 #include <tesract/core/id.hpp>
 #include <tesract/mathematics/linear_algebra.hpp>
 #include <tesract/mathematics/ode.hpp>
@@ -73,6 +74,7 @@ struct Collision {
 };
 
 using CollisionEvent = core::Event<Collision>;
+using ImpactEvent = core::Event<Contact>;
 
 class PhysicsWorld {
 public:
@@ -87,6 +89,10 @@ public:
     [[nodiscard]] core::Result<Observables> observables() const;
     [[nodiscard]] core::Status integrate(mathematics::OdeStepper stepper, double time, double dt);
     [[nodiscard]] core::Status resolve_collisions(double time = 0.0);
+    [[nodiscard]] core::Status validate_collision_mode(CollisionMode mode) const;
+    [[nodiscard]] core::Status advance_continuous(mathematics::OdeStepper stepper, double time,
+        double dt, double next_time, CollisionMode mode);
+    [[nodiscard]] std::span<const ImpactEvent> impacts() const noexcept { return impacts_; }
     [[nodiscard]] std::span<const Contact> contacts() const noexcept { return contacts_; }
     [[nodiscard]] std::span<const CollisionEvent> collision_events() const noexcept { return collision_events_; }
 
@@ -96,6 +102,7 @@ private:
     ForceSettings forces_;
     std::vector<Contact> contacts_;
     std::vector<CollisionEvent> collision_events_;
+    std::vector<ImpactEvent> impacts_;
 };
 
 } // namespace tesract::physics

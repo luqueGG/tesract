@@ -66,5 +66,13 @@ int main()
         R"({"version":1,"timestep":0.01,"solver":"rk4","forces":{"gravity":[0,0],"damping":0,"springs":[]},"objects":[]})")),
         "Write a scene from before duration and time scale were available");
     const auto legacy = std::get<SimulationConfig>(load_configuration(second));
-    check(!legacy.duration && legacy.time_scale == 1.0, "Existing scene files retain their timing defaults");
+    check(!legacy.duration && legacy.time_scale == 1.0 && legacy.collision_mode == physics::CollisionMode::discrete,
+        "Existing scene files retain their timing and collision defaults");
+
+    config = projectile_preset();
+    config.forces.gravity = {};
+    config.collision_mode = physics::CollisionMode::illinois;
+    check(std::holds_alternative<std::monostate>(save_configuration(second, config))
+            && std::get<SimulationConfig>(load_configuration(second)).collision_mode == config.collision_mode,
+        "Continuous collision mode survives a scene round trip");
 }

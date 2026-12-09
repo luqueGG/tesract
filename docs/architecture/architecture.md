@@ -93,7 +93,7 @@ Physics owns physical state, including body mass, position, velocity and force a
 
 The baseline supports static and dynamic bodies, gravity, damping, springs, circle and axis-aligned bounding box collisions, and basic translational collision response. Contacts include a point, normal, penetration, and fixed-step enter, stay, and exit events ordered by body ID. The engine integrates angular motion under applied torque and supports Coulomb friction at discrete contacts, with rolling impulses for circles. AABB collision geometry stays axis-aligned.
 
-Numerical methods are applied to physical problems: ODE solvers advance body states, quadrature estimates accumulated quantities, root solvers locate bracketed events such as impact times, and splines reconstruct sampled trajectories. Continuous collision detection is not implied by the availability of root solvers.
+Numerical methods are applied to physical problems: ODE solvers advance body states, quadrature estimates accumulated quantities, root solvers locate bracketed events such as impact times, and splines reconstruct sampled trajectories. The optional continuous detector sweeps unaccelerated circles against circles or static axis-aligned boxes. It isolates the first contact over each fixed step and supports a closed-form solution, bisection and Illinois. The runtime advances to each impact, applies the contact response, and integrates the remainder. It keeps the original discrete mode as the default.
 
 ### 3.3 Runtime and execution flow
 
@@ -103,7 +103,7 @@ The runtime owns simulation time and coordinates fixed-size simulation steps. In
 2. Collect user commands or programmatic requests.
 3. Apply pending scene changes at a safe boundary.
 4. Evaluate forces and integrate physical state over the fixed timestep.
-5. Detect and resolve supported collisions.
+5. Detect and resolve supported collisions. In continuous mode, split integration at impact times and include transient impacts in the snapshot.
 6. Record measurements and publish a read-only simulation snapshot.
 7. Render the snapshot when running interactively.
 8. Repeat until completion or shutdown; release services in reverse dependency order.

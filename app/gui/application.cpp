@@ -345,6 +345,9 @@ public:
             }
         }
         if (show_contacts) {
+            for (const auto& impact : snapshot.impacts) {
+                arrows.push_back({impact.payload.point, impact.payload.normal * 4.0, {255, 196, 96, 255}});
+            }
             for (const auto& contact : snapshot.contacts) {
                 arrows.push_back({contact.point, contact.normal * 4.0, {249, 111, 157, 255}});
             }

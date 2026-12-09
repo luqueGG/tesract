@@ -24,6 +24,7 @@ struct Config {
     mathematics::OdeMethod method = mathematics::OdeMethod::rk4;
     std::optional<double> duration{};
     double time_scale = 1.0;
+    physics::CollisionMode collision_mode = physics::CollisionMode::discrete;
 };
 
 } // namespace tesract::runtime

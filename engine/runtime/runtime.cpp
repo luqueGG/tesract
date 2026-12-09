@@ -98,6 +98,11 @@ core::Status SimulationRuntime::initialize(const Config& config)
         return report(std::move(forces));
     }
 
+    auto collision_mode = staged.physics.validate_collision_mode(config.collision_mode);
+    if (failed(collision_mode)) {
+        return report(std::move(collision_mode));
+    }
+
     auto captured = capture(staged, 0.0);
     if (const auto* error = std::get_if<Error>(&captured)) {
         return report(*error);
@@ -110,6 +115,7 @@ core::Status SimulationRuntime::initialize(const Config& config)
     recorder_.clear();
     playback_ = Playback::ready;
     stepper_ = stepper;
+    collision_mode_ = config.collision_mode;
     timestep_ = config.timestep;
     duration_ = config.duration;
     steps_ = 0;
@@ -240,11 +246,14 @@ core::Status SimulationRuntime::advance()
     if (failed(status)) {
         return report(std::move(status));
     }
-    status = staged.physics.integrate(stepper_, time_, timestep_);
-    if (failed(status)) {
-        return report(std::move(status));
+    if (collision_mode_ == physics::CollisionMode::discrete) {
+        status = staged.physics.integrate(stepper_, time_, timestep_);
+        if (!failed(status)) {
+            status = staged.physics.resolve_collisions(next_time);
+        }
+    } else {
+        status = staged.physics.advance_continuous(stepper_, time_, timestep_, next_time, collision_mode_);
     }
-    status = staged.physics.resolve_collisions(next_time);
     if (failed(status)) {
         return report(std::move(status));
     }
@@ -286,6 +295,8 @@ core::Result<SnapshotPtr> SimulationRuntime::capture(const State& state, double 
     snapshot->contacts.assign(contacts.begin(), contacts.end());
     const auto events = state.physics.collision_events();
     snapshot->collision_events.assign(events.begin(), events.end());
+    const auto impacts = state.physics.impacts();
+    snapshot->impacts.assign(impacts.begin(), impacts.end());
 
     const auto bodies = state.physics.bodies();
     snapshot->bodies.reserve(bodies.size());

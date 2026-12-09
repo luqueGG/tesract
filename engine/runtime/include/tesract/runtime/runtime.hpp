@@ -48,6 +48,7 @@ private:
     std::optional<State> state_;
     std::vector<SceneChange> pending_;
     mathematics::OdeStepper stepper_ = nullptr;
+    physics::CollisionMode collision_mode_ = physics::CollisionMode::discrete;
     double timestep_ = 0.0;
     double time_ = 0.0;
     std::uint64_t steps_ = 0;
